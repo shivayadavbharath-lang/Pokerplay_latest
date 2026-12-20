@@ -7,6 +7,7 @@ if(process.env.NODE_ENV==='production'&&['STAFF_DESK_PASSWORD','STAFF_FLOOR_PASS
 if(process.env.NODE_ENV==='production'&&process.env.JWT_SECRET.length<32)throw new Error('JWT_SECRET must contain at least 32 characters in production');
 if(process.env.NODE_ENV==='production'&&['STAFF_DESK_PASSWORD','STAFF_FLOOR_PASSWORD','STAFF_CASHIER_PASSWORD','STAFF_KITCHEN_PASSWORD','STAFF_OWNER_PASSWORD'].some(k=>process.env[k].length<12))throw new Error('Every production staff password must contain at least 12 characters');
 const ROOT=path.join(__dirname,'..'); const DATA=path.join(ROOT,'data','store.json'); const UPLOADS=path.join(ROOT,'private-uploads');
+fs.mkdirSync(path.dirname(DATA),{recursive:true});
 fs.mkdirSync(UPLOADS,{recursive:true});
 app.use(express.json({limit:'2mb'}));
 const roles={desk:'frontdesk',floor:'floor',cashier:'cashier',kitchen:'kitchen',owner:'owner'};
