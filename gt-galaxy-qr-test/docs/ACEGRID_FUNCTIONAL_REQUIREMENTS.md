@@ -157,3 +157,21 @@ The following additional first-pass workflows have been committed after the base
 - Kitchen stores/close-count endpoints were aligned to the existing stock model's `quantity` field.
 
 **Still not complete or verified:** the cashier shift UI and all new routes have not yet been run in the user's Codespace; front-desk check-in/out controls are not yet wired into the reception screen; kitchen purchase and close-count controls are not yet wired into the kitchen screen; full staff roster/pay/advances/tips/training/routines remain; cage handover, complete transaction/reconciliation/trial balance remain; full kitchen costing, report and stores workflows remain; player chat/OTP and other manual-specific reception features remain; and multi-club tenant isolation is still not implemented. Do not mark these requirements Tested until end-to-end verification passes.
+
+
+## UI wiring update — 2026-12-20
+A further first-pass UI integration has been committed:
+- Front Desk now has a checked-in player list with check-out controls, plus approved/not-checked-in players with check-in controls, calling the dedicated Front Desk endpoints.
+- Kitchen tablet now has a supply close-count panel and recent close-count history.
+- Owner workspace now has a Stores panel for received supply purchases (quantity, unit cost, supplier and invoice reference), low-stock needs and purchase history.
+
+These additions are **not yet end-to-end tested**. Known limitations remain:
+- Stores purchases currently create and receive the purchase in one action; a separate ordered/received workflow and bill-photo capture are not yet implemented.
+- Close-count currently uses the server's calendar date rather than the configured 06:00 club-day boundary.
+- Front Desk player check-in list uses the approved-player state already in the existing player model; first-visit ID type/details and retention workflow remain incomplete.
+- Staff breaks, roster, pay, advances, tips, training and routines still need full UI and workflow coverage.
+- Player chat, six-digit one-time player sign-in, reception display configuration and rotating scan token remain.
+- Cashier shift handover, denomination-level counts, full settlement, marker accounting, reversal/countersign, reconciliation and trial balance remain incomplete.
+- Kitchen menu metadata, player-facing seated-only ordering enforcement, full ticket status flow, offline recovery, costing and reports remain incomplete.
+- Multi-club data isolation is not implemented. New clubs must remain in setup and must not be used for live club operations until tenancy is enforced across every data route and token.
+- No runtime or end-to-end test has been run for this UI wiring. Do not mark these requirements Tested.
