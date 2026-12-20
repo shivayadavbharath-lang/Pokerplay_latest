@@ -28,7 +28,7 @@ const staffLoginLimit=rateLimit({max:8,message:'Too many staff sign-in attempts.
 const playerLoginLimit=rateLimit({max:8,message:'Too many player sign-in attempts. Wait 15 minutes and try again.'});
 const registrationLimit=rateLimit({max:5,message:'Too many registration attempts. Please try again later.'});
 function makeId(prefix){return prefix+'-'+crypto.randomUUID().replace(/-/g,'').slice(0,16).toUpperCase();}
-function makePlayerId(store){let id;do{id='GTG-'+String(crypto.randomInt(0,1000000)).padStart(6,'0');}while(store.players.some(p=>p.id===id));return id;}
+function makePlayerId(store){const used=new Set(store.players.map(p=>String(p.id)));for(let attempt=0;attempt<9000;attempt++){const id=String(crypto.randomInt(1000,10000));if(!used.has(id))return id;}throw new Error('All four-digit player IDs are in use.');}
 app.post('/api/login',staffLoginLimit,(req,res)=>{const {username,password}=req.body||{};const u=users.find(x=>x.username===username&&x.password===password);if(!u)return res.status(401).json({error:'Incorrect username or password'});const token=jwt.sign({id:u.id,username:u.username,role:u.role,name:u.name},SECRET,{expiresIn:'12h'});res.json({token,user:{username:u.username,role:u.role,name:u.name}});});
 app.get('/api/me',auth,(req,res)=>res.json({user:req.user}));
 app.get('/api/floor/staff',(req,res)=>{const staff=read().staff.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}));res.json({staff});});
