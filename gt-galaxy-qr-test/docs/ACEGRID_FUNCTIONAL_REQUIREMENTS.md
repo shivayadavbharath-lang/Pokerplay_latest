@@ -146,3 +146,14 @@
 - A requirement becomes **Tested** only after automated or repeatable end-to-end tests pass for allowed and denied roles, persistence/restart, edge cases and cross-club isolation.
 - Current baseline review (2026-12-20): existing code contains partial player registration/KYC, floor/table operations, basic wallet transaction flows, basic kitchen menu/order/stock/report routes, club registry and linked-device foundation. It does **not** yet demonstrate complete manual coverage. Front Desk kiosk/check-in messaging and full staff/pay/roster; full cage shift/settlement/reconciliation/trial balance; full kitchen purchasing/stores/close-count/advanced reports; and tenant-wide data isolation remain gaps to audit and implement.
 - Implementation order: (1) tenancy + role/security foundations, (2) Front Desk and staff workflows, (3) Cage/Cashier ledger and shift workflows, (4) Kitchen player-to-tablet-to-stores workflows, (5) reporting and integrations, (6) automated end-to-end acceptance suite.
+
+## Implementation progress update — 2026-12-20
+The following additional first-pass workflows have been committed after the baseline review:
+- Cashier shift open/close endpoints with opening and physical closing cash/chip counts, variance fields, audit entries and a guard against closing with pending chip approvals; cashier UI controls are wired.
+- Expense submission and cashier payment endpoints with status and actor attribution.
+- Front-desk-specific check-in/check-out endpoints with seated-player checkout protection.
+- Staff break start/end endpoints with PIN verification and attendance event storage.
+- Kitchen stores purchase and low-stock endpoints, plus a daily close-count endpoint and history endpoint.
+- Kitchen stores/close-count endpoints were aligned to the existing stock model's `quantity` field.
+
+**Still not complete or verified:** the cashier shift UI and all new routes have not yet been run in the user's Codespace; front-desk check-in/out controls are not yet wired into the reception screen; kitchen purchase and close-count controls are not yet wired into the kitchen screen; full staff roster/pay/advances/tips/training/routines remain; cage handover, complete transaction/reconciliation/trial balance remain; full kitchen costing, report and stores workflows remain; player chat/OTP and other manual-specific reception features remain; and multi-club tenant isolation is still not implemented. Do not mark these requirements Tested until end-to-end verification passes.
