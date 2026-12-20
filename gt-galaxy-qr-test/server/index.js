@@ -16,7 +16,7 @@ const users=[
  {id:'u-floor',username:'floor',password:process.env.STAFF_FLOOR_PASSWORD||'Floor@123',role:'floor',name:'Floor Manager'},
  {id:'u-cashier',username:'cashier',password:process.env.STAFF_CASHIER_PASSWORD||'Cashier@123',role:'cashier',name:'Cashier'},
  {id:'u-kitchen',username:'kitchen',password:process.env.STAFF_KITCHEN_PASSWORD||'Kitchen@123',role:'kitchen',name:'Kitchen'},
- {id:'u-owner',username:'owner',password:process.env.STAFF_OWNER_PASSWORD||'Owner@123',role:'owner',name:'GT Galaxy Owner'}
+ {id:'u-owner',username:'owner',password:process.env.STAFF_OWNER_PASSWORD||'Owner@123',role:'owner',name:'AceGrid Owner'}
 ];
 function read(){if(!fs.existsSync(DATA)){const initial={players:[],transactions:[],tables:[],orders:[],announcements:[],staff:[],audit:[],pendingChipouts:[],pendingChipAdds:[],pendingTableTransfers:[]};write(initial);return initial;}const s=JSON.parse(fs.readFileSync(DATA));for(const k of ['players','transactions','tables','orders','announcements','audit','menu','messages','staff','pendingChipouts','pendingChipAdds','pendingTableTransfers'])if(!Array.isArray(s[k]))s[k]=[];return s;}
 function write(s){const tmp=DATA+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(tmp,JSON.stringify(s,null,2),{mode:0o600});fs.renameSync(tmp,DATA);}catch(e){try{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}catch(_){}throw e;}}
@@ -129,9 +129,9 @@ app.get('/api/kitchen/stores/purchases',auth,allow('owner','floor'),(req,res)=>{
 app.post('/api/kitchen/stock/close-count',auth,allow('owner','floor','kitchen'),(req,res)=>{const s=read(),items=Array.isArray(req.body.items)?req.body.items:[];if(!items.length)return res.status(400).json({error:'Add at least one supply count.'});const day=new Date().toISOString().slice(0,10),counts=ensureArray(s,'kitchenCloseCounts');if(counts.some(x=>x.businessDay===day))return res.status(409).json({error:'A kitchen close count has already been recorded for this business day.'});const rows=[];for(const row of items){const supply=ensureArray(s,'kitchenSupplies').find(x=>x.id===row.supplyId),qty=Number(row.quantity);if(!supply||!Number.isFinite(qty)||qty<0)return res.status(400).json({error:'Every count must reference a supply and a non-negative quantity.'});const previous=Number(supply.quantity||0);rows.push({supplyId:supply.id,name:supply.name,unit:supply.unit,systemQuantity:previous,countedQuantity:qty,variance:qty-previous});}for(const row of rows){const supply=s.kitchenSupplies.find(x=>x.id===row.supplyId);supply.quantity=row.countedQuantity;}const count={id:makeId('COUNT'),businessDay:day,at:new Date().toISOString(),by:req.user.username,items:rows};counts.push(count);audit(s,req,'KITCHEN_CLOSE_COUNT_RECORDED',{countId:count.id,itemCount:rows.length});write(s);res.status(201).json({count});});
 app.get('/api/kitchen/stock/close-count',auth,allow('owner','floor','kitchen'),(req,res)=>{const s=read();res.json({counts:ensureArray(s,'kitchenCloseCounts').slice().reverse()});});
 
-app.get('/api/health',(req,res)=>res.json({ok:true,service:'GT Galaxy Club Suite'}));
+app.get('/api/health',(req,res)=>res.json({ok:true,service:'AceGrid Club Suite'}));
 app.use(express.static(path.join(ROOT,'public')));
 app.get('/desk',(req,res)=>res.redirect('/desk/'));app.get('/floor',(req,res)=>res.redirect('/floor/'));app.get('/cashier',(req,res)=>res.redirect('/cashier/'));app.get('/kitchen',(req,res)=>res.redirect('/kitchen/'));app.get('/player',(req,res)=>res.redirect('/player/'));app.get('/owner',(req,res)=>res.redirect('/owner/'));
 app.get('/',(req,res)=>res.redirect('/desk/'));
 app.get('/manifest-player.webmanifest',(req,res)=>res.sendFile(path.join(ROOT,'public','manifest-player.webmanifest')));
-app.listen(PORT,()=>console.log(`GT Galaxy suite running on http://localhost:${PORT}`));
+app.listen(PORT,()=>console.log(`AceGrid suite running on http://localhost:${PORT}`));
