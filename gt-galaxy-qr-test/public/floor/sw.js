@@ -1,4 +1,4 @@
-const CACHE='gt-galaxy-floor-v5';
+const CACHE='gt-galaxy-floor-v6';
 const CORE=['/floor/','/shared.css','/shared.js','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting();});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('gt-galaxy-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
