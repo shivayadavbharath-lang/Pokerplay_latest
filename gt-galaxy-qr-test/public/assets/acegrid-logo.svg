@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+<title id="title">ACEGRID — One platform. Multiple clubs.</title>
+<desc id="desc">Premium black and rose-gold poker club platform logo with crowned spade and ACEGRID lettering.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0d5"/><stop offset=".32" stop-color="#d99a5b"/><stop offset=".68" stop-color="#f5c68b"/><stop offset="1" stop-color="#9b572e"/></linearGradient>
+ <radialGradient id="bg"><stop stop-color="#211912"/><stop offset="1" stop-color="#050505"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="800" rx="26" fill="url(#bg)"/>
+<g fill="none" stroke="url(#gold)" stroke-width="5" filter="url(#glow)">
+ <path d="M600 70 L638 130 L700 111 L678 174 L600 193 L522 174 L500 111 L562 130 Z"/>
+ <path d="M600 205 C535 205 480 260 480 330 C480 405 540 455 600 480 C660 455 720 405 720 330 C720 260 665 205 600 205Z"/>
+ <path d="M600 233 C570 278 535 309 535 348 C535 390 565 415 600 432 C635 415 665 390 665 348 C665 309 630 278 600 233Z"/>
+ <circle cx="430" cy="360" r="76"/><circle cx="770" cy="360" r="76"/>
+ <path d="M350 360h-30m560 0h-30M110 520 Q600 470 1090 520"/>
+</g>
+<g fill="url(#gold)">
+ <path d="M600 256 C575 296 540 322 540 355 C540 393 568 417 600 432 C632 417 660 393 660 355 C660 322 625 296 600 256Z"/>
+ <text x="600" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="104" font-weight="bold" fill="#21150e">A</text>
+ <text x="600" y="615" text-anchor="middle" font-family="Arial,sans-serif" font-size="104" font-weight="800" letter-spacing="12">ACEGRID</text>
+</g>
+<path d="M190 640H1010" stroke="url(#gold)" stroke-width="2"/>
+<text x="600" y="690" text-anchor="middle" fill="#f1e5d7" font-family="Arial,sans-serif" font-size="27" letter-spacing="8">ONE PLATFORM. MULTIPLE CLUBS.</text>
+<g fill="url(#gold)" font-family="Arial,sans-serif" font-size="22" letter-spacing="2">
+ <text x="600" y="750" text-anchor="middle">♠  ♥  ♦  ♣</text>
+</g>
+</svg>
