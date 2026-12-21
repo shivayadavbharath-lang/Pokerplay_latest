@@ -1,6 +1,11 @@
 name: Extract OTP build ZIP
 
 on:
+  push:
+    branches:
+      - otp-build-extract
+    paths:
+      - .github/workflows/extract-otp-build.yml
   workflow_dispatch:
 
 permissions:
