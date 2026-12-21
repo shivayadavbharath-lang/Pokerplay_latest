@@ -50,6 +50,29 @@
     if(clubButton)clubButton.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();createClubDirect();},true);
     if(clubForm)clubForm.addEventListener('submit',event=>{event.preventDefault();event.stopImmediatePropagation();createClubDirect();},true);
     loadClubList().catch(error=>{if(clubMessage){clubMessage.textContent='Clubs: '+error.message;clubMessage.className='error';}});
+    // Populate the staff club selector independently of the rest of the Owner dashboard.
+    const ownerStaffClub=document.getElementById('ownerStaffClub');
+    const loadOwnerClubOptions=async()=>{
+      if(!ownerStaffClub)return;
+      ownerStaffClub.innerHTML='<option value="">Loading clubs…</option>';
+      try{
+        const response=await fetch('/api/clubs',{headers:{Authorization:'Bearer '+localStorage.getItem('gtg_token')}});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Could not load clubs.');
+        const clubs=Array.isArray(data.clubs)?data.clubs:[];
+        ownerStaffClub.innerHTML=clubs.map(club=>{
+          const ready=club.status==='active'&&['legacy-primary','tenant-ready'].includes(club.dataScopeStatus);
+          return '<option value="'+escapeClubText(club.id)+'" '+(ready?'':'disabled')+'>'+escapeClubText(club.name)+(ready?'':' · Setup in progress')+'</option>';
+        }).join('')||'<option value="">No clubs returned</option>';
+        const firstReady=clubs.find(club=>club.status==='active'&&['legacy-primary','tenant-ready'].includes(club.dataScopeStatus));
+        ownerStaffClub.value=firstReady?.id||'';
+        if(!firstReady&&clubMessage){clubMessage.textContent='No active, provisioned club is available for staff assignment yet.';clubMessage.className='error';}
+      }catch(error){
+        ownerStaffClub.innerHTML='<option value="">Could not load clubs — tap refresh</option>';
+        if(clubMessage){clubMessage.textContent='Staff club list: '+(error.message||'Could not load clubs.');clubMessage.className='error';}
+      }
+    };
+    loadOwnerClubOptions();
 
    document.getElementById('who').textContent='Signed in successfully · '+(me.name||'Owner');
    const account=document.getElementById('account');
