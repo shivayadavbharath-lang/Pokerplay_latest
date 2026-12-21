@@ -18,6 +18,39 @@
    // Render the Owner shell synchronously; dashboard visibility must not depend on shell/API work.
    document.getElementById('login').classList.add('hidden');
    document.getElementById('workspace').classList.remove('hidden');
+    // Keep Club creation independently wired to the visible Owner form.
+    const clubButton=document.getElementById('clubCreateButton');
+    const clubForm=document.getElementById('clubCreateForm');
+    const clubMessage=document.getElementById('ownerWorkspaceMessage');
+    const clubList=document.getElementById('clubList');
+    const escapeClubText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const loadClubList=async()=>{
+      const response=await fetch('/api/clubs',{headers:{Authorization:'Bearer '+localStorage.getItem('gtg_token')}});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Could not load clubs.');
+      clubList.innerHTML=(data.clubs||[]).map(club=>'<div class="item"><b>'+escapeClubText(club.name)+'</b><div class="small">Code: '+escapeClubText(club.code)+' · '+escapeClubText(club.status)+'</div></div>').join('')||'<p class="muted">No clubs created.</p>';
+    };
+    const createClubDirect=async()=>{
+      if(!clubButton||clubButton.dataset.directBusy==='1')return;
+      const name=document.getElementById('clubName').value.trim();
+      const code=document.getElementById('clubCode').value.trim();
+      if(name.length<2||name.length>80){clubMessage.textContent='Club name must be 2–80 characters.';clubMessage.className='error';return;}
+      if(code.length<2||code.length>16){clubMessage.textContent='Club code must be 2–16 characters.';clubMessage.className='error';return;}
+      clubButton.dataset.directBusy='1';clubButton.disabled=true;
+      try{
+        const response=await fetch('/api/clubs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('gtg_token')},body:JSON.stringify({name,code})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Club creation failed.');
+        document.getElementById('clubName').value='';document.getElementById('clubCode').value='';
+        clubMessage.textContent='Club created in setup status. Separate club data and staff access must be provisioned before operations.';clubMessage.className='success';
+        await loadClubList();
+      }catch(error){clubMessage.textContent=error.message||'Club creation failed.';clubMessage.className='error';}
+      finally{clubButton.dataset.directBusy='0';clubButton.disabled=false;}
+    };
+    if(clubButton)clubButton.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();createClubDirect();},true);
+    if(clubForm)clubForm.addEventListener('submit',event=>{event.preventDefault();event.stopImmediatePropagation();createClubDirect();},true);
+    loadClubList().catch(error=>{if(clubMessage){clubMessage.textContent='Clubs: '+error.message;clubMessage.className='error';}});
+
    document.getElementById('who').textContent='Signed in successfully · '+(me.name||'Owner');
    const account=document.getElementById('account');
    account.classList.remove('hidden');
