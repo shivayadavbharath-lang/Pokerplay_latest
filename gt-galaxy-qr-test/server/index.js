@@ -1,6 +1,7 @@
 const express=require('express');
 const fs=require('fs'); const path=require('path'); const crypto=require('crypto');
 const jwt=require('jsonwebtoken'); const bcrypt=require('bcryptjs'); const multer=require('multer');
+const {Pool}=require('pg');
 const app=express(); const PORT=process.env.PORT||4000; const SECRET=process.env.JWT_SECRET||'DEVELOPMENT-ONLY-change-this-secret';
 if(process.env.NODE_ENV==='production'&&(!process.env.JWT_SECRET||SECRET==='DEVELOPMENT-ONLY-change-this-secret'))throw new Error('JWT_SECRET must be set to a strong secret in production');
 if(process.env.NODE_ENV==='production'&&['STAFF_DESK_PASSWORD','STAFF_FLOOR_PASSWORD','STAFF_CASHIER_PASSWORD','STAFF_KITCHEN_PASSWORD','STAFF_OWNER_PASSWORD'].some(k=>!process.env[k]))throw new Error('Set all STAFF_*_PASSWORD environment variables in production');
@@ -9,6 +10,8 @@ if(process.env.NODE_ENV==='production'&&['STAFF_DESK_PASSWORD','STAFF_FLOOR_PASS
 const ROOT=path.join(__dirname,'..'); const DATA=path.join(ROOT,'data','store.json'); const UPLOADS=path.join(ROOT,'private-uploads');
 fs.mkdirSync(path.dirname(DATA),{recursive:true});
 fs.mkdirSync(UPLOADS,{recursive:true});
+const dbPool=process.env.DATABASE_URL?new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false},max:5}):null;
+let storeState=null;let persistQueue=Promise.resolve();
 app.use(express.json({limit:'2mb'}));
 const roles={desk:'frontdesk',floor:'floor',cashier:'cashier',kitchen:'kitchen',owner:'owner'};
 const users=[
@@ -18,8 +21,11 @@ const users=[
  {id:'u-kitchen',username:'kitchen',password:process.env.STAFF_KITCHEN_PASSWORD||'Kitchen@123',role:'kitchen',name:'Kitchen'},
  {id:'u-owner',username:'owner',password:process.env.STAFF_OWNER_PASSWORD||'Owner@123',role:'owner',name:'AceGrid Owner'}
 ];
-function read(){if(!fs.existsSync(DATA)){const initial={players:[],transactions:[],tables:[],orders:[],announcements:[],staff:[],audit:[],pendingChipouts:[],pendingChipAdds:[],pendingTableTransfers:[]};write(initial);return initial;}const s=JSON.parse(fs.readFileSync(DATA));for(const k of ['players','transactions','tables','orders','announcements','audit','menu','messages','staff','pendingChipouts','pendingChipAdds','pendingTableTransfers'])if(!Array.isArray(s[k]))s[k]=[];return s;}
-function write(s){const tmp=DATA+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(tmp,JSON.stringify(s,null,2),{mode:0o600});fs.renameSync(tmp,DATA);}catch(e){try{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}catch(_){}throw e;}}
+const emptyStore=()=>({players:[],transactions:[],tables:[],orders:[],announcements:[],staff:[],audit:[],pendingChipouts:[],pendingChipAdds:[],pendingTableTransfers:[]});
+function normalizeStore(s){if(!s||typeof s!=='object'||Array.isArray(s))throw new Error('Stored AceGrid data is not a valid object');for(const k of ['players','transactions','tables','orders','announcements','audit','menu','messages','staff','pendingChipouts','pendingChipAdds','pendingTableTransfers'])if(!Array.isArray(s[k]))s[k]=[];return s;}
+function read(){if(!storeState)throw new Error('AceGrid storage has not finished initializing');return storeState;}
+function write(s){storeState=s;if(dbPool){const snapshot=JSON.stringify(s);persistQueue=persistQueue.then(()=>dbPool.query('INSERT INTO acegrid_app_state (id,state,updated_at) VALUES (1,$1::jsonb,NOW()) ON CONFLICT (id) DO UPDATE SET state=EXCLUDED.state,updated_at=NOW()',[snapshot])).catch(e=>console.error('AceGrid database save failed:',e.message));return;}const tmp=DATA+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(tmp,JSON.stringify(s,null,2),{mode:0o600});fs.renameSync(tmp,DATA);}catch(e){try{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}catch(_){}throw e;}}
+async function initializeStore(){if(!dbPool){storeState=fs.existsSync(DATA)?normalizeStore(JSON.parse(fs.readFileSync(DATA,'utf8'))):emptyStore();return;}await dbPool.query('CREATE TABLE IF NOT EXISTS acegrid_app_state (id SMALLINT PRIMARY KEY CHECK (id=1), state JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');const result=await dbPool.query('SELECT state FROM acegrid_app_state WHERE id=1');if(result.rows.length){storeState=normalizeStore(result.rows[0].state);console.log('AceGrid PostgreSQL store loaded');return;}const legacy=fs.existsSync(DATA)?normalizeStore(JSON.parse(fs.readFileSync(DATA,'utf8'))):emptyStore();await dbPool.query('INSERT INTO acegrid_app_state (id,state) VALUES (1,$1::jsonb) ON CONFLICT (id) DO NOTHING',[JSON.stringify(legacy)]);const loaded=await dbPool.query('SELECT state FROM acegrid_app_state WHERE id=1');storeState=normalizeStore(loaded.rows[0].state);console.log('AceGrid PostgreSQL store initialized'+(fs.existsSync(DATA)?' from existing local data':' with an empty store'));}
 function audit(s,req,action,details={}){s.audit.push({id:crypto.randomUUID(),at:new Date().toISOString(),user:req.user.username,userName:req.user.name||req.user.username,role:req.user.role,action,details});}
 function auth(req,res,next){const h=req.headers.authorization||'';try{req.user=jwt.verify(h.replace(/^Bearer /,''),SECRET);if(req.user.deviceId){const d=(read().linkedDevices||[]).find(x=>x.id===req.user.deviceId&&x.active);if(!d||d.clubId!==req.user.clubId||d.role!==req.user.role)return res.status(401).json({error:'This linked device has been revoked. Contact the club owner.'});}next();}catch(e){res.status(401).json({error:'Please sign in again'});}}
 function allow(...r){return (req,res,next)=>r.includes(req.user.role)?next():res.status(403).json({error:'This account does not have permission for that action'});}
@@ -134,4 +140,4 @@ app.use(express.static(path.join(ROOT,'public')));
 app.get('/desk',(req,res)=>res.redirect('/desk/'));app.get('/floor',(req,res)=>res.redirect('/floor/'));app.get('/cashier',(req,res)=>res.redirect('/cashier/'));app.get('/kitchen',(req,res)=>res.redirect('/kitchen/'));app.get('/player',(req,res)=>res.redirect('/player/'));app.get('/owner',(req,res)=>res.redirect('/owner/'));
 app.get('/',(req,res)=>res.redirect('/desk/'));
 app.get('/manifest-player.webmanifest',(req,res)=>res.sendFile(path.join(ROOT,'public','manifest-player.webmanifest')));
-app.listen(PORT,()=>console.log(`AceGrid suite running on http://localhost:${PORT}`));
+initializeStore().then(()=>{const server=app.listen(PORT,()=>console.log(`AceGrid suite running on http://localhost:${PORT}`));const shutdown=()=>{server.close(async()=>{try{await persistQueue;if(dbPool)await dbPool.end();}finally{process.exit(0);}});};process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);}).catch(e=>{console.error('AceGrid storage initialization failed:',e);process.exit(1);});
