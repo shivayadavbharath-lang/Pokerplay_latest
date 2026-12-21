@@ -1,0 +1,14 @@
+{
+  "name": "pokerpro-play-premium",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PokerPro Play - premium 9-seat private-club Texas Hold'em starter",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pokersolver": "^2.1.4",
+    "socket.io": "^4.8.1"
+  }
+}
