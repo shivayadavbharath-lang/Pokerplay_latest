@@ -1,0 +1,53 @@
+name: Extract OTP build ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout extraction branch
+        uses: actions/checkout@v4
+        with:
+          ref: otp-build-extract
+      - name: Safely extract ZIP
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          archive = Path("PokerPro-Play-Owner-Player-OTP-Build.zip")
+          target = Path("PokerPro-OTP-Build")
+          if not archive.is_file():
+              raise SystemExit("ZIP archive is missing")
+          if target.exists():
+              shutil.rmtree(target)
+          target.mkdir()
+          with ZipFile(archive) as z:
+              for info in z.infolist():
+                  name = Path(info.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe ZIP path: {info.filename}")
+                  out = (target / name).resolve()
+                  if target.resolve() not in out.parents and out != target.resolve():
+                      raise SystemExit(f"Unsafe ZIP path: {info.filename}")
+              z.extractall(target)
+          files = sorted(p for p in target.rglob("*") if p.is_file())
+          print(f"Extracted {len(files)} files")
+          for p in files[:250]:
+              print(p.relative_to(target))
+          (target / "EXTRACTION-MANIFEST.txt").write_text(
+              "\n".join(str(p.relative_to(target)) for p in files) + "\n"
+          )
+          PY
+      - name: Commit extracted source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PokerPro-OTP-Build
+          git commit -m "Extract PokerPro OTP build into isolated folder" || echo "No changes to commit"
+          git push origin HEAD:otp-build-extract
