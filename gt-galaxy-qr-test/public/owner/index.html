@@ -13,9 +13,10 @@
    let data={};try{data=await response.json()}catch(_){}
    if(!response.ok)throw new Error(data.error||('Sign-in failed (HTTP '+response.status+').'));
    if(!data.token||!data.user||data.user.role!=='owner')throw new Error('The server response was incomplete or this account is not an Owner account.');
-   localStorage.setItem('gtg_token',data.token);localStorage.setItem('gtg_user',JSON.stringify(data.user));
+   token=data.token;me=data.user;localStorage.setItem('gtg_token',token);localStorage.setItem('gtg_user',JSON.stringify(me));
    message.textContent='Sign-in successful. Opening Owner dashboard…';message.className='success';
-   window.location.replace('/owner/?signedIn='+Date.now());
+   if(!shell())throw new Error('Owner session could not be started. Please sign in again.');
+   ownerApp().catch(error=>{const panel=document.getElementById('ownerWorkspaceMessage');if(panel){panel.textContent='Dashboard: '+(error.message||'Could not load');panel.className='error';}});
   }catch(error){message.textContent=error.message||'Unable to sign in. Please try again.';message.className='error';document.getElementById('password').value='';}
   finally{button.dataset.busy='0';button.disabled=false;button.textContent='Sign in';}
  },true);
