@@ -19,12 +19,9 @@
       if(!data.user||data.user.role!=='owner')throw new Error('This login is not an Owner account.');
       localStorage.setItem('gtg_token',data.token);
       localStorage.setItem('gtg_user',JSON.stringify(data.user));
-      token=data.token;
-      me=data.user;
       message.textContent='Signed in successfully. Opening Owner portal…';
       message.className='success';
-      if(!shell())throw new Error('Sign-in succeeded, but the Owner portal could not open. Refresh and try again.');
-      await ownerApp();
+      window.location.replace('/owner/?signedIn='+Date.now());
     }catch(error){
       message.textContent=error.message||'Could not sign in. Please try again.';
       message.className='error';
@@ -33,4 +30,4 @@
     }
   },true);
 })();
-</script><script src="/shared.js?v=acegrid-20261220-3"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'});</script><script src="/acegrid-workflows.js"></script></body></html>
+</script><script src="/shared.js?v=acegrid-owner-login-4"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'});</script><script src="/acegrid-workflows.js"></script></body></html>
