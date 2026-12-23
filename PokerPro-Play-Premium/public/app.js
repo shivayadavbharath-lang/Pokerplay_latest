@@ -1,5 +1,5 @@
 const socket=io({autoConnect:false});let state=null,myId=null,sessionToken=null,activeRole='owner',accessToken=localStorage.getItem('pokerpro.accessToken')||'',authUser=null;
-const $=id=>document.getElementById(id);const SESSION_KEY='pokerpro.play.session.v2';
+const $=id=>document.getElementById(id);const SESSION_KEY='pokerpro.play.session.v2';if(accessToken)$('authScreen').classList.add('hidden');
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{return null}}
 function showAuth(){ $('authScreen').classList.remove('hidden');document.querySelector('.hero').classList.remove('hidden');document.querySelector('.role-switch').classList.remove('hidden');$('authForm').classList.remove('hidden');$('roleActions').classList.add('hidden');$('tableScreen').classList.add('hidden'); }
