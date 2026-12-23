@@ -23,7 +23,7 @@ $('joinForm').addEventListener('submit',e=>{e.preventDefault();socket.emit('club
 $('copyCode').onclick=async()=>{if(!state)return;try{await navigator.clipboard.writeText(state.code);toast('Invite code copied')}catch{toast('Invite code: '+state.code)}};
 $('addChips').onclick=()=>{if(!state)return;socket.emit('chips:topup',{playerId:$('chipPlayer').value,amount:$('chipAmount').value})};
 socket.on('chips:topup:success',toast);
-$('leave').onclick=()=>{localStorage.removeItem(SESSION_KEY);location.reload()};$('startHand').onclick=()=>socket.emit('hand:start');$('showRake').onclick=()=>socket.emit('rake:report');
+$('leave').onclick=()=>{if(socket.connected&&state){socket.emit('club:leave');socket.disconnect()}localStorage.removeItem(SESSION_KEY);location.reload()};$('startHand').onclick=()=>socket.emit('hand:start');$('showRake').onclick=()=>socket.emit('rake:report');
 socket.on('rake:report:data',d=>{$('rakeReport').classList.remove('hidden');$('rakeReport').innerHTML=`<strong>OWNER-ONLY · ${d.mode}</strong><p>Total virtual rake: ${Number(d.total).toLocaleString()} chips</p><div>${d.entries.map(x=>`Hand ${x.hand}: pot ${x.pot.toLocaleString()} · rake ${x.rake.toLocaleString()} · ${x.variant}`).join('<br>')||'No completed hands yet.'}</div>`});
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>socket.emit('action',{type:b.dataset.action,amount:$('betAmount').value}));
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
