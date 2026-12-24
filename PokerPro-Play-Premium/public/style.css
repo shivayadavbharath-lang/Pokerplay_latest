@@ -56,3 +56,17 @@
  .bottom-panel{margin-top:12px;padding:12px}
 }
 @media(min-width:701px){.felt{min-height:760px}}
+
+/* Pot-percentage bet sizing controls */
+.bet-sizing{margin-top:13px;padding:12px;background:#0a120e;border:1px solid #b9974c55;border-radius:9px}
+.bet-sizing-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.bet-sizing-heading strong{font-size:10px;letter-spacing:1.5px;color:#f2d99b}
+.bet-sizing-heading span{font-size:10px;color:#9eaaa1}
+.pot-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.pot-preset{min-width:0;padding:10px 5px;border:1px solid #59695e;border-radius:7px;background:linear-gradient(180deg,#1b2b21,#111b15);color:#f5e6c2;font-size:15px;font-weight:800}
+.pot-preset small{display:block;margin-top:3px;color:#9eaaa1;font-size:9px;font-weight:500;letter-spacing:.5px}
+.pot-preset.active{border-color:#f0d99c;background:linear-gradient(135deg,#e6c982,#a77b35);color:#211808;box-shadow:0 0 0 2px #d7b56d30}
+.pot-preset.active small{color:#3d2c0e}
+.pot-preset:disabled{opacity:.4;cursor:not-allowed}
+.bet-amount-hint{margin-top:8px;color:#9eaaa1;font-size:10px;line-height:1.4}
+@media(max-width:700px){.bet-sizing{padding:10px}.pot-presets{gap:5px}.pot-preset{padding:11px 3px;font-size:14px}.bet-entry{margin-top:10px}.bet-entry label{max-width:150px}.bet-amount-hint{font-size:9px}}
