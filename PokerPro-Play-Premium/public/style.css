@@ -100,3 +100,11 @@
   .bet-entry label{max-width:42%;flex:1}
   .bet-entry .gold-button{flex:1;white-space:normal;line-height:1.25;padding:10px 8px;font-size:10px}
 }
+
+
+/* Cleaner table header and role-specific controls */
+.owner-only{display:inline-flex}
+.table-top{gap:12px;align-items:center}
+.table-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:7px}
+.table-tools .small-button{white-space:nowrap}
+@media(max-width:700px){.table-top{align-items:flex-start}.table-tools{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:58%}.table-tools .small-button{padding:8px 9px;font-size:9px}.table-top>div:first-child{min-width:0}.table-top h2{overflow-wrap:anywhere}.code-pill{display:inline-block;margin-top:3px}}
