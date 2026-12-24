@@ -70,3 +70,33 @@
 .pot-preset:disabled{opacity:.4;cursor:not-allowed}
 .bet-amount-hint{margin-top:8px;color:#9eaaa1;font-size:10px;line-height:1.4}
 @media(max-width:700px){.bet-sizing{padding:10px}.pot-presets{gap:5px}.pot-preset{padding:11px 3px;font-size:14px}.bet-entry{margin-top:10px}.bet-entry label{max-width:150px}.bet-amount-hint{font-size:9px}}
+
+/* Compact mobile table: keep the full felt and all ten seat positions visible */
+@media(max-width:700px){
+  .table-screen{padding-top:10px}
+  .felt-wrap{padding:6px;border-radius:20px}
+  .felt{min-height:440px;height:440px;border-width:5px;border-radius:50% / 39%}
+  .felt:before{inset:7px;border-radius:50% / 39%}
+  .felt-logo{top:42%;font-size:13px}
+  .pot-area{top:29%;padding:5px 10px;min-width:96px}
+  .pot-area strong{font-size:18px}
+  .community{top:39%;gap:3px}
+  .community .playing-card{width:27px;height:39px;font-size:13px}
+  .table-message{top:51%;font-size:9px}
+  .seat{width:clamp(68px,20vw,86px);padding:4px 2px 5px}
+  .seat-cards{height:22px;margin-top:-16px}
+  .seat-cards .mini-card-back{width:15px;height:22px}
+  .seat-cards .playing-card{width:16px;height:23px;font-size:8px}
+  .seat .player-name{font-size:8px}
+  .seat .stack{font-size:11px}
+  .seat .avatar{width:17px;height:17px;font-size:9px}
+  .dealer-button{width:19px;height:19px;font-size:10px}
+  .player-bet{font-size:7px}
+  .bottom-panel{margin-top:10px;padding:11px;gap:12px}
+  .action-row{gap:6px}
+  .action-button{padding:10px 9px;font-size:10px}
+  .bet-sizing{margin-top:10px}
+  .bet-entry{gap:8px}
+  .bet-entry label{max-width:42%;flex:1}
+  .bet-entry .gold-button{flex:1;white-space:normal;line-height:1.25;padding:10px 8px;font-size:10px}
+}
