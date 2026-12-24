@@ -237,6 +237,17 @@ function act(state, playerId, action) {
   if(!state.turnId)advanceBettingStreet(state);
   return state;
 }
+function forceFold(state, playerId) {
+  const player = state.players.find(p => p.id === playerId);
+  if (!player || player.folded || player.status === 'sittingOut') return state;
+  if (state.turnId === playerId) return act(state, playerId, { type: 'fold' });
+  player.folded = true; player.status = 'folded';
+  state.pending = state.pending.filter(id => id !== playerId);
+  if (livePlayers(state).length === 1) { state.phase = 'showdown'; state.turnId = null; state.pending = []; }
+  else if (state.pending.length === 0) advanceBettingStreet(state);
+  return state;
+}
+
 function settleHand(state, rakePercent=0) {
   if(state.handComplete)throw new Error('Hand has already been settled.');
   if(!['showdown'].includes(state.phase))throw new Error('Hand is not ready for showdown.');
@@ -246,4 +257,4 @@ function settleHand(state, rakePercent=0) {
   return result;
 }
 
-module.exports = { evaluateFive, evaluateHand, compareRankings, buildSidePots, awardSidePots, nextStreet, combinations, createHand, act, settleHand };
+module.exports = { evaluateFive, evaluateHand, compareRankings, buildSidePots, awardSidePots, nextStreet, combinations, createHand, act, forceFold, settleHand };
