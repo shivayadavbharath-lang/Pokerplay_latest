@@ -171,7 +171,7 @@ function createHand(players, options = {}) {
   const funded = players.filter(p => Number(p.chips) > 0 && p.status !== 'sittingOut');
   if (funded.length < 2) throw new Error('At least two funded players are required.');
   const maxForVariant = Math.min(10, Math.floor((52 - 8) / holeCount));
-  if (players.length > maxForVariant) throw new Error(\`\${variant} supports at most \${maxForVariant} players with a standard 52-card deck.\`);
+  if (funded.length > maxForVariant) throw new Error(\`\${variant} supports at most \${maxForVariant} players with a standard 52-card deck.\`);
   const ordered = [...players].sort((a,b) => a.seat - b.seat).map(p => ({ ...p, chips:Number(p.chips)||0, cards:[], committed:0, roundBet:0, folded:false, allIn:false, status:Number(p.chips)>0 && p.status!=='sittingOut'?'playing':'sittingOut' }));
   const dealerId = options.dealerId || funded[0].id;
   const dealerIndex = ordered.findIndex(p => p.id === dealerId);
