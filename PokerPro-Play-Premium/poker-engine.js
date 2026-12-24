@@ -87,7 +87,8 @@ function buildSidePots(players) {
     const amount = (level - previous) * contributors.length;
     if (contributors.length === 1) refunds.push({ playerId: contributors[0].id, amount });
     else {
-      const eligible = contributors.filter(p => !p.folded).map(p => p.id);
+      let eligible = contributors.filter(p => !p.folded).map(p => p.id);
+      if (!eligible.length) eligible = normalized.filter(p => !p.folded).map(p => p.id);
       pots.push({ amount, eligiblePlayerIds: eligible, cap: level });
     }
     previous = level;
