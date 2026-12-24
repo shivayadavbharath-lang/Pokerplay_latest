@@ -164,3 +164,24 @@ test('a remaining player can win a side pot when every contributor to it folded'
   ]);
   assert.deepEqual(result.pots.map(p=>p.eligiblePlayerIds), [['C'],['C']]);
 });
+
+test('a short all-in does not reopen raising for players who already acted', () => {
+  const state=createHand([
+    {id:'A',seat:0,chips:200},
+    {id:'B',seat:1,chips:1000},
+    {id:'C',seat:2,chips:1000}
+  ],{variant:'TEXAS',dealerId:'A'});
+  act(state,'A',{type:'call'});
+  act(state,'B',{type:'call'});
+  act(state,'C',{type:'check'});
+  act(state,'B',{type:'bet',amount:100});
+  act(state,'C',{type:'call'});
+  act(state,'A',{type:'allin'});
+  assert.equal(state.turnId,'B');
+  assert.equal(state.currentBet,150);
+  assert.throws(()=>act(state,'B',{type:'raise',amount:100}),/not been reopened/);
+  act(state,'B',{type:'call'});
+  act(state,'C',{type:'call'});
+  assert.equal(state.phase,'turn');
+  assert.equal(state.turnId,'B');
+});
