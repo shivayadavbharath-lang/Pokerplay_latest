@@ -140,3 +140,18 @@ test('PLO5 hand evaluation accepts five hole cards and enforces Omaha selection'
   const rank=evaluateHand('PLO5',['As','Ks','Qh','Jd','Tc'],['2s','3s','4s','8c','9d']);
   assert.equal(rank[0],5);
 });
+
+test('a player leaving out of turn is removed from pending action safely', () => {
+  const { createHand, forceFold } = require('../poker-engine');
+  const state=createHand([
+    {id:'A',seat:0,chips:1000},
+    {id:'B',seat:1,chips:1000},
+    {id:'C',seat:2,chips:1000}
+  ],{variant:'TEXAS',dealerId:'A'});
+  const current=state.turnId;
+  const leaving=state.pending.find(id=>id!==current);
+  forceFold(state,leaving);
+  assert.equal(state.players.find(p=>p.id===leaving).folded,true);
+  assert.equal(state.turnId,current);
+  assert.equal(state.pending.includes(leaving),false);
+});
