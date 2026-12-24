@@ -1,0 +1,27 @@
+name: Rebuild PokerPlay deployment archive
+on:
+  push:
+    paths:
+      - 'PokerPro-Play-Premium/**'
+permissions:
+  contents: write
+jobs:
+  rebuild-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Package current PokerPlay source
+        run: |
+          cd PokerPro-Play-Premium
+          zip -qr ../PokerPro-Play-Owner-Player-OTP-Build.zip . -x "Pokerplay_latest_source.zip" "data.json"
+      - name: Commit deployment archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PokerPro-Play-Owner-Player-OTP-Build.zip
+          if ! git diff --cached --quiet; then
+            git commit -m "Rebuild PokerPlay deployment archive"
+            git push
+          fi
