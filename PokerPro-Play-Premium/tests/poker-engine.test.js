@@ -155,3 +155,12 @@ test('a player leaving out of turn is removed from pending action safely', () =>
   assert.equal(state.turnId,current);
   assert.equal(state.pending.includes(leaving),false);
 });
+
+test('a remaining player can win a side pot when every contributor to it folded', () => {
+  const result=buildSidePots([
+    {id:'A',committed:200,folded:true},
+    {id:'B',committed:200,folded:true},
+    {id:'C',committed:100,folded:false}
+  ]);
+  assert.deepEqual(result.pots.map(p=>p.eligiblePlayerIds), [['C'],['C']]);
+});
