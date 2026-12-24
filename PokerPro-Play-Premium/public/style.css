@@ -7,3 +7,52 @@
 .role-switch{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 auto 18px;max-width:720px}.role-card{background:linear-gradient(145deg,#18221d,#101613);border:1px solid #b9974c55;border-radius:12px;padding:20px;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:8px}.role-card span{font-size:28px;color:var(--gold2)}.role-card b{letter-spacing:1.5px}.role-card small{color:var(--muted);font-size:11px}.role-card.active{border-color:var(--gold);box-shadow:0 0 0 2px #d7b56d22}.auth-panel{max-width:520px;margin:0 auto}.text-button{background:transparent;border:0;color:var(--gold2);text-decoration:underline;padding:8px}.role-actions{margin-top:22px}@media(max-width:520px){.role-switch{gap:8px}.role-card{padding:14px 8px}.role-card small{text-align:center;font-size:10px}}
 
 .wait-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px;margin:6px 0;background:#0b120e;border:1px solid #ffffff18;border-radius:7px;color:#e8d7ac;font-size:12px}.live-tables-panel{grid-column:1/-1}.live-tables-panel h2{margin-bottom:8px}.live-tables-list{display:grid;gap:10px}.live-table-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;background:#0c130f;border:1px solid #ffffff18;border-radius:8px}.live-table-info{display:flex;flex-direction:column;gap:5px;min-width:0}.live-table-info strong{color:#f2d99b;font-size:14px}.live-table-info span{color:#9eaaa1;font-size:11px}.invite-request-button{width:auto;min-width:132px;margin:0;padding:11px}.invite-request-button:disabled{opacity:.45;cursor:not-allowed}@media(max-width:700px){.live-table-row{align-items:stretch;flex-direction:column}.invite-request-button{width:100%}}\n.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.stats-card{min-width:0;padding:14px;background:#0b120e;border:1px solid #b9974c55;border-radius:9px;display:flex;flex-direction:column;gap:7px}.stats-card span{color:#aeb9b1;font-size:12px;line-height:1.35}.stats-card strong{color:#f2d99b;font-size:clamp(17px,4vw,23px);line-height:1.25;overflow-wrap:anywhere}.stats-note{color:#9eaaa1;font-size:12px;line-height:1.5;margin:10px 0 18px}.stats-history-title{margin-top:20px}.stats-session{display:grid;gap:7px;padding:13px;margin:9px 0;background:#0b120e;border:1px solid #ffffff20;border-radius:8px;color:#c5cec8;font-size:12px;overflow-wrap:anywhere}.stats-session strong{color:#f2d99b;font-size:14px}.stats-session span{color:#9eaaa1;font-size:11px}@media(max-width:380px){.stats-grid{grid-template-columns:1fr}}\n
+/* Portrait poker-table redesign */
+.table-screen{max-width:980px;margin:0 auto}
+.felt-wrap{padding:12px;border-radius:34px;background:linear-gradient(135deg,#4b3218,#c59a50 22%,#765021 50%,#d0ad68 78%,#503718);box-shadow:0 22px 55px #000b,inset 0 2px 4px #ffe5a0}
+.felt{min-height:690px;border:8px solid #3c2815;border-radius:50% / 43%;background:radial-gradient(ellipse at 50% 45%,#087451 0,#04583b 62%,#023b2a 100%);box-shadow:inset 0 0 0 2px #d4b36e,inset 0 0 65px #001b11}
+.felt:before{inset:14px;border:1px solid #e6c77a88}
+.felt-logo{top:41%;font-size:clamp(15px,2vw,22px);opacity:.24;z-index:0}
+.pot-area{top:32%;z-index:1;background:#052d20a8;padding:7px 16px;border-radius:12px;min-width:112px}
+.community{top:41%;z-index:2}
+.table-message{top:52%;z-index:1;max-width:85%;text-align:center}
+.seat{width:clamp(92px,12vw,132px);padding:5px 5px 7px;border:1px solid #d7b56d99;border-radius:10px;background:linear-gradient(180deg,#202822f5,#080e0bf5);z-index:3}
+.seat.me{border:2px solid #f2d99b;box-shadow:0 0 0 2px #e8c66c55,0 7px 20px #001b12}
+.seat.acting{box-shadow:0 0 0 2px #55d69b,0 0 18px #35d18a77}
+.seat.folded{opacity:.68}
+.seat-info{position:relative;z-index:2}
+.seat .avatar{width:21px;height:21px;margin-bottom:2px;font-size:11px}
+.seat .player-name{font-size:clamp(9px,1vw,11px);font-weight:700;color:#f1dfb7}
+.seat .stack{font-size:clamp(12px,1.3vw,16px);font-weight:800;color:#36d9f1;margin-top:2px}
+.seat .seat-status{font-size:8px;letter-spacing:.5px;color:#9be6bc}
+.seat-cards{height:31px;display:flex;justify-content:center;align-items:end;gap:2px;margin:-22px 0 1px;position:relative;z-index:1}
+.seat-cards .playing-card{width:20px;height:29px;font-size:10px;border-radius:3px}
+.seat-cards .mini-card-back{display:block;width:20px;height:29px;border:2px solid #f4f0e7;border-radius:3px;background:repeating-linear-gradient(45deg,#aeb4b3 0 2px,#303b3b 2px 4px);box-shadow:0 2px 4px #0008;transform:rotate(-7deg)}
+.seat-cards .mini-card-back+.mini-card-back{transform:rotate(7deg);margin-left:-5px}
+.dealer-button{position:absolute;top:-12px;left:-9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe99d,#bd8428);color:#241805;border:2px solid #fff0b9;font-weight:900;font-size:12px;box-shadow:0 2px 5px #0009;z-index:5}
+.player-bet{display:inline-block;margin-top:3px;padding:2px 5px;border-radius:10px;background:#071b12;color:#f5df9a;font-size:8px}
+.bottom-panel{background:#101a14;border-color:#b9974c55}
+@media(max-width:700px){
+ .app-shell{padding:0 8px}
+ .table-screen{padding-top:16px}
+ .table-top{gap:8px}.table-top h2{font-size:20px}
+ .table-tools{gap:5px}.small-button{padding:8px 9px;font-size:9px}
+ .felt-wrap{padding:7px;border-radius:23px}
+ .felt{min-height:700px;border-width:6px;border-radius:50% / 39%}
+ .felt:before{inset:8px;border-radius:50% / 39%}
+ .felt-logo{top:43%;font-size:16px}
+ .pot-area{top:31%;padding:6px 12px}
+ .community{top:39%}
+ .table-message{top:49%;font-size:10px;white-space:normal;width:75%}
+ .seat{width:clamp(82px,23vw,104px);padding:4px 3px 6px}
+ .seat-cards{height:26px;margin-top:-19px}
+ .seat-cards .mini-card-back{width:17px;height:25px}
+ .seat-cards .playing-card{width:18px;height:26px;font-size:9px}
+ .seat .player-name{font-size:9px}
+ .seat .stack{font-size:13px}
+ .seat .avatar{width:18px;height:18px;font-size:10px}
+ .dealer-button{width:21px;height:21px;font-size:11px}
+ .player-bet{font-size:7px}
+ .bottom-panel{margin-top:12px;padding:12px}
+}
+@media(min-width:701px){.felt{min-height:760px}}
