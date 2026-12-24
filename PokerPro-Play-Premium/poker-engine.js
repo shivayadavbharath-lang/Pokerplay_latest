@@ -157,7 +157,7 @@ function advanceBettingStreet(state) {
   else if (state.phase === 'flop') { dealBoard(state, 1); state.phase = 'turn'; }
   else if (state.phase === 'turn') { dealBoard(state, 1); state.phase = 'river'; }
   state.currentBet = 0; state.minRaise = state.bigBlind;
-  for (const p of state.players) p.roundBet = 0;
+  for (const p of state.players) { p.roundBet = 0; p.canRaise = true; }
   const actors = state.players.filter(canAct);
   if (actors.length <= 1) { runOut(state); return; }
   state.pending = actors.map(p => p.id);
@@ -173,7 +173,7 @@ function createHand(players, options = {}) {
   if (funded.length < 2) throw new Error('At least two funded players are required.');
   const maxForVariant = Math.min(10, Math.floor((52 - 8) / holeCount));
   if (funded.length > maxForVariant) throw new Error(`${variant} supports at most ${maxForVariant} players with a standard 52-card deck.`);
-  const ordered = [...players].sort((a,b) => a.seat - b.seat).map(p => ({ ...p, chips:Number(p.chips)||0, cards:[], committed:0, roundBet:0, folded:false, allIn:false, status:Number(p.chips)>0 && p.status!=='sittingOut'?'playing':'sittingOut' }));
+  const ordered = [...players].sort((a,b) => a.seat - b.seat).map(p => ({ ...p, chips:Number(p.chips)||0, cards:[], committed:0, roundBet:0, folded:false, allIn:false, canRaise:true, status:Number(p.chips)>0 && p.status!=='sittingOut'?'playing':'sittingOut' }));
   const dealerId = options.dealerId || funded[0].id;
   const dealerIndex = ordered.findIndex(p => p.id === dealerId);
   if (dealerIndex < 0) throw new Error('Dealer must be seated.');
@@ -210,24 +210,28 @@ function act(state, playerId, action) {
     if (!Number.isSafeInteger(raiseBy) || raiseBy<=0) throw new Error('Bet or raise amount must be a positive whole number.');
     if (type==='bet' && state.currentBet!==0) throw new Error('A bet is not allowed while a bet is outstanding; raise instead.');
     if (type==='raise' && call===0) throw new Error('Use bet when no bet is outstanding.');
+    if (!p.canRaise) throw new Error('Betting has not been reopened for you after a short all-in.');
     if (raiseBy < state.minRaise) throw new Error(`Minimum raise is ${state.minRaise}.`);
     const maxRaise = state.variant==='TEXAS' ? Infinity : state.pot + call;
     if (raiseBy > maxRaise) throw new Error(`Pot-limit maximum raise is ${maxRaise}.`);
     const toCommit=call+raiseBy;
     if(toCommit>p.chips)throw new Error('Insufficient chips; use all-in for a short raise.');
-    commit(toCommit); state.currentBet=p.roundBet; state.minRaise=raiseBy;
+    commit(toCommit); p.canRaise=false; state.currentBet=p.roundBet; state.minRaise=raiseBy;
+    state.players.filter(x=>x.id!==p.id && canAct(x)).forEach(x=>{x.canRaise=true});
     state.pending=state.players.filter(x=>x.id!==p.id && canAct(x)).map(x=>x.id);
   } else if (type==='allin') {
     if(p.chips<=0)throw new Error('No chips remain.');
     const oldBet=state.currentBet, oldMin=state.minRaise;
-    const paid=commit(p.chips);
+    if (p.roundBet + p.chips > oldBet && !p.canRaise) throw new Error('Betting has not been reopened for you after a short all-in.');
+    const paid=commit(p.chips); p.canRaise=false;
     if(p.roundBet>oldBet){
       const raiseBy=p.roundBet-oldBet; state.currentBet=p.roundBet;
-      if(raiseBy>=oldMin){state.minRaise=raiseBy;state.pending=state.players.filter(x=>x.id!==p.id&&canAct(x)).map(x=>x.id);}
+      if(raiseBy>=oldMin){state.minRaise=raiseBy;state.players.filter(x=>x.id!==p.id&&canAct(x)).forEach(x=>{x.canRaise=true});state.pending=state.players.filter(x=>x.id!==p.id&&canAct(x)).map(x=>x.id);}
       else {state.pending=state.players.filter(x=>x.id!==p.id&&canAct(x)&&x.roundBet<state.currentBet).map(x=>x.id);}
     }
     if(paid===0)throw new Error('No chips were committed.');
   } else throw new Error('Unsupported action.');
+  if (type==='fold' || type==='check' || type==='call') p.canRaise=false;
   state.pending=state.pending.filter(id=>id!==p.id);
   const remaining=livePlayers(state);
   if(remaining.length===1){state.phase='showdown';state.turnId=null;state.pending=[];return state;}
