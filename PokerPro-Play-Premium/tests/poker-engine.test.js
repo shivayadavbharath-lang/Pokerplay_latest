@@ -123,3 +123,20 @@ test('all-in betting runs out the board only after remaining players respond', (
   assert.equal(state.phase,'showdown');
   assert.equal(state.board.length,5);
 });
+
+test('main pot and side pot can have different winners', () => {
+  const players = [
+    { id:'A', seat:0, committed:100, folded:false, cards:['As','Ah'] },
+    { id:'B', seat:1, committed:200, folded:false, cards:['Ks','Kh'] },
+    { id:'C', seat:2, committed:200, folded:false, cards:['Qs','Qh'] }
+  ];
+  const result=awardSidePots(players,'TEXAS',['2s','3h','4d','8c','9s']);
+  assert.deepEqual(result.pots.map(p=>p.winnerIds), [['A'],['B']]);
+  assert.equal(result.payouts.A,300);
+  assert.equal(result.payouts.B,200);
+  assert.equal(result.payouts.C,0);
+});
+test('PLO5 hand evaluation accepts five hole cards and enforces Omaha selection', () => {
+  const rank=evaluateHand('PLO5',['As','Ks','Qh','Jd','Tc'],['2s','3s','4s','8c','9d']);
+  assert.equal(rank[0],5);
+});
