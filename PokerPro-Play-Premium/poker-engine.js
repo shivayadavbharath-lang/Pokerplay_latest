@@ -3,7 +3,7 @@
 const RANKS = '23456789TJQKA';
 
 function parseCard(card) {
-  if (typeof card !== 'string' || !/^(10|[2-9TJQKA])[shdc]$/.test(card)) throw new Error(\`Invalid card: \${card}\`);
+  if (typeof card !== 'string' || !/^(10|[2-9TJQKA])[shdc]$/.test(card)) throw new Error(`Invalid card: ${card}`);
   const rankText = card.slice(0, -1) === '10' ? 'T' : card.slice(0, -1);
   return { rank: RANKS.indexOf(rankText) + 2, suit: card.slice(-1), card };
 }
@@ -63,10 +63,10 @@ function evaluateHand(variant, holeCards, boardCards) {
     fiveCardChoices = combinations(all, 5);
   } else if (variantName === 'PLO4' || variantName === 'PLO5') {
     const expected = variantName === 'PLO4' ? 4 : 5;
-    if (holeCards.length !== expected || boardCards.length < 3 || boardCards.length > 5) throw new Error(\`\${variantName} requires exactly \${expected} hole cards and 3–5 board cards.\`);
+    if (holeCards.length !== expected || boardCards.length < 3 || boardCards.length > 5) throw new Error(`${variantName} requires exactly ${expected} hole cards and 3–5 board cards.`);
     fiveCardChoices = [];
     for (const hole of combinations(holeCards, 2)) for (const board of combinations(boardCards, 3)) fiveCardChoices.push([...hole, ...board]);
-  } else throw new Error(\`Unsupported poker variant: \${variant}\`);
+  } else throw new Error(`Unsupported poker variant: ${variant}`);
   let best = null;
   for (const five of fiveCardChoices) {
     const ranking = evaluateFive(five);
@@ -122,7 +122,7 @@ function awardSidePots(players, variant, boardCards, rakePercent = 0) {
 function nextStreet(phase) {
   const order = ['preflop', 'flop', 'turn', 'river', 'showdown'];
   const index = order.indexOf(phase);
-  if (index < 0) throw new Error(\`Invalid betting phase: \${phase}\`);
+  if (index < 0) throw new Error(`Invalid betting phase: ${phase}`);
   return order[Math.min(index + 1, order.length - 1)];
 }
 
@@ -167,11 +167,11 @@ function advanceBettingStreet(state) {
 function createHand(players, options = {}) {
   const variant = String(options.variant || 'TEXAS').toUpperCase();
   const holeCount = variant === 'TEXAS' ? 2 : variant === 'PLO4' ? 4 : variant === 'PLO5' ? 5 : 0;
-  if (!holeCount) throw new Error(\`Unsupported poker variant: \${variant}\`);
+  if (!holeCount) throw new Error(`Unsupported poker variant: ${variant}`);
   const funded = players.filter(p => Number(p.chips) > 0 && p.status !== 'sittingOut');
   if (funded.length < 2) throw new Error('At least two funded players are required.');
   const maxForVariant = Math.min(10, Math.floor((52 - 8) / holeCount));
-  if (funded.length > maxForVariant) throw new Error(\`\${variant} supports at most \${maxForVariant} players with a standard 52-card deck.\`);
+  if (funded.length > maxForVariant) throw new Error(`${variant} supports at most ${maxForVariant} players with a standard 52-card deck.`);
   const ordered = [...players].sort((a,b) => a.seat - b.seat).map(p => ({ ...p, chips:Number(p.chips)||0, cards:[], committed:0, roundBet:0, folded:false, allIn:false, status:Number(p.chips)>0 && p.status!=='sittingOut'?'playing':'sittingOut' }));
   const dealerId = options.dealerId || funded[0].id;
   const dealerIndex = ordered.findIndex(p => p.id === dealerId);
@@ -209,9 +209,9 @@ function act(state, playerId, action) {
     if (!Number.isSafeInteger(raiseBy) || raiseBy<=0) throw new Error('Bet or raise amount must be a positive whole number.');
     if (type==='bet' && state.currentBet!==0) throw new Error('A bet is not allowed while a bet is outstanding; raise instead.');
     if (type==='raise' && call===0) throw new Error('Use bet when no bet is outstanding.');
-    if (raiseBy < state.minRaise) throw new Error(\`Minimum raise is \${state.minRaise}.\`);
+    if (raiseBy < state.minRaise) throw new Error(`Minimum raise is ${state.minRaise}.`);
     const maxRaise = state.variant==='TEXAS' ? Infinity : state.pot + call;
-    if (raiseBy > maxRaise) throw new Error(\`Pot-limit maximum raise is \${maxRaise}.\`);
+    if (raiseBy > maxRaise) throw new Error(`Pot-limit maximum raise is ${maxRaise}.`);
     const toCommit=call+raiseBy;
     if(toCommit>p.chips)throw new Error('Insufficient chips; use all-in for a short raise.');
     commit(toCommit); state.currentBet=p.roundBet; state.minRaise=raiseBy;
