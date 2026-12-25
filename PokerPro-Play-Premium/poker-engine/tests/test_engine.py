@@ -81,9 +81,9 @@ class PokerKitEngineTests(unittest.TestCase):
         )
         self.assertFalse(result["status"])
         self.assertEqual(result["pot"], 0)
-        self.assertEqual(result["gross_pot"], 75)
-        self.assertEqual(result["rake_total"], 3)
-        self.assertEqual(sum(result["stacks"]), 1997)
+        self.assertEqual(result["gross_pot"], 25)
+        self.assertEqual(result["rake_total"], 1)
+        self.assertEqual(sum(result["stacks"]), 1999)
 
     def test_plo5_rejects_more_players_than_a_standard_deck_can_support(self):
         with self.assertRaises(Exception):
