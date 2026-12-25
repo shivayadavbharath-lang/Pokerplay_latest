@@ -213,6 +213,9 @@ def player_action(
             if body.action == "fold":
                 state.fold()
             elif body.action in ("check", "call"):
+                outstanding = max(0, max(state.bets) - int(state.bets[expected_index]))
+                if body.action == "check" and outstanding:
+                    raise HTTPException(status_code=422, detail="Cannot check while facing a bet")
                 state.check_or_call()
             elif body.action == "raise":
                 if body.raise_to is None:
@@ -240,3 +243,11 @@ def player_action(
             raise HTTPException(status_code=422, detail=f"PokerKit rejected action: {exc}") from exc
 
         return _snapshot(game)
+
+
+@app.delete("/games/{table_id}")
+def delete_game(table_id: str, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    with _lock:
+        removed = _games.pop(table_id, None) is not None
+        return {"deleted": removed, "table_id": table_id}
