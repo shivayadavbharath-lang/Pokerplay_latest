@@ -125,7 +125,7 @@ function createNodeSandbox() {
   return dir;
 }
 
-async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, restartNode) {
+async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox) {
   const ownerPhone = MASTER_PHONE;
   const playerPhone = '+1555000000' + (index + 2);
   const playerToken = await authenticate(baseUrl, playerPhone, 'player');
@@ -207,6 +207,12 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     assert.equal(state.community.length, 5, 'complete five-card board expected for ' + variant);
     assert.equal(state.pot, 0);
     assert.equal(state.players.reduce((sum, player) => sum + Number(player.chips || 0), 0), 1995);
+    const persistedRooms = JSON.parse(fs.readFileSync(path.join(sandbox, 'data.json'), 'utf8'));
+    const persistedRoom = persistedRooms.find(room => room.code === ownerSession.code);
+    assert.ok(persistedRoom, 'completed room should be persisted');
+    assert.equal(persistedRoom.phase, 'showdown');
+    assert.ok(persistedRoom.nextHandAt, 'next-hand countdown should persist');
+    assert.equal(Object.prototype.hasOwnProperty.call(persistedRoom, 'nextHandTimer'), false, 'runtime timer must not be serialized');
 
     const rakePromise = waitForEvent(ownerSocket, 'rake:report:data', data => data.entries.length === 1);
     ownerSocket.emit('rake:report');
@@ -305,7 +311,7 @@ test('PokerKit drives live Socket.IO hands for Texas, PLO4 and PLO5 and survives
   };
 
   for (const [index, variant] of ['TEXAS', 'PLO4', 'PLO5'].entries()) {
-    await playVariant(nodeUrl, ownerToken, variant, index, restartEngine, restartNode);
+    await playVariant(nodeUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox);
   }
   assert.equal(restartCount, 3, 'engine should have been restarted during each live hand');
 });
