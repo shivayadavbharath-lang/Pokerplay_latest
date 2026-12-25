@@ -35,6 +35,29 @@ class PokerKitEngineTests(unittest.TestCase):
                 state = main._games[f"test-{variant}"]["state"]
                 self.assertEqual(main._game_class(variant).hole_dealing_count, expected_hole_cards)
 
+    def test_plo4_and_plo5_complete_full_board_hands(self):
+        for variant, hole_count in (("PLO4", 4), ("PLO5", 5)):
+            with self.subTest(variant=variant):
+                table_id = f"full-{variant}"
+                self.create(variant, table_id)
+                game = main._games[table_id]
+                state = game["state"]
+                self.assertTrue(all(len(cards) == hole_count for cards in main._snapshot(game)["holes"]))
+                operations = 0
+                while state.status and operations < 30:
+                    actor = state.actor_index
+                    self.assertIsNotNone(actor)
+                    main.player_action(
+                        table_id,
+                        main.PlayerAction(player_id=game["player_ids"][actor], action="call"),
+                        x_engine_key="test-engine-key",
+                    )
+                    operations += 1
+                result = main._snapshot(game)
+                self.assertFalse(result["status"])
+                self.assertEqual(len(result["board"]), 5, msg=f"{variant}: {result}")
+                self.assertEqual(sum(result["stacks"]), 2000)
+
     def test_fold_is_resolved_by_pokerkit_and_awards_the_pot(self):
         self.create()
         game = main._games["test-table"]
