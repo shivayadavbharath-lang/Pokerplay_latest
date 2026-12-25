@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from functools import partial
 import threading
 from typing import Any
 
@@ -20,6 +21,7 @@ from pokerkit import (
     OmahaHoldemHand,
     PotLimitOmahaHoldem,
 )
+from pokerkit.utilities import rake as pokerkit_rake
 
 app = FastAPI(title="PokerPro PokerKit Engine", version="0.2.0")
 _games: dict[str, dict[str, Any]] = {}
@@ -75,6 +77,9 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     street = street_names[street_index] if street_index is not None and 0 <= street_index < len(street_names) else None
     actor = state.actor_index
     boards = [_cards(state.get_board_cards(i)) for i in state.board_indices]
+    rake_total = max(0, sum(game["starting_stacks"]) - sum(int(x) for x in state.stacks)) if not state.status else 0
+    net_pushed = sum(sum(int(x) for x in operation.amounts) for operation in state.operations if operation.__class__.__name__ == "ChipsPushing")
+    gross_pot = net_pushed + rake_total if not state.status else int(state.total_pot_amount)
     return {
         "game_id": game["id"],
         "table_id": game["table_id"],
@@ -87,6 +92,8 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "board": boards[0] if boards else [],
         "board_count": int(state.board_count),
         "pot": int(state.total_pot_amount),
+        "gross_pot": int(gross_pot),
+        "rake_total": int(rake_total),
         "side_pots": [int(x) for x in state.pot_amounts],
         "actor_index": actor,
         "statuses": [bool(x) for x in state.statuses],
@@ -181,6 +188,7 @@ def create_game(body: CreateGame, x_engine_key: str | None = Header(default=None
             tuple(body.stacks),
             len(body.player_ids),
             mode=Mode.CASH_GAME,
+            rake=partial(pokerkit_rake, percentage=0.05),
         )
         game = {
             "id": secrets.token_urlsafe(18),
