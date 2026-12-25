@@ -27,7 +27,8 @@ refuses game creation if its `POKERKIT_API_KEY` is not configured.
 
 PokerKit owns the betting state, legal actor order, stacks, bets, hole cards,
 board, automatic street dealing, bet collection, showdown and chip
-distribution. The Node adapter must send a player's action to this service
+distribution. A 5% rake is applied by PokerKit to each main/side pot. The Node
+adapter must send a player's action to this service
 before broadcasting the new table state. A PokerKit snapshot includes each
 player's private cards; Node must continue filtering those cards so a player
 only receives their own.
