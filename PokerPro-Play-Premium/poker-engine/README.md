@@ -3,6 +3,18 @@
 Python 3.11+ FastAPI service for PokerPro's poker rules and hand state. Node.js
 continues to own login, player identity, club membership, seats and Socket.IO.
 
+## Persistence
+
+Set `DATABASE_URL` on the Python engine service to the connection string for
+the existing Render PostgreSQL database. The engine creates only an additive
+`pokerkit_games` table; it does not alter or delete the existing application
+tables. Each action loads the current hand under a PostgreSQL row lock and
+writes the updated PokerKit state in the same transaction, so restarts and
+multiple engine instances do not silently reset a hand. State is stored as
+Python pickle bytes; only the trusted engine service should have write access
+to this table/database. Without `DATABASE_URL`, the service falls back to
+in-memory development mode and is not suitable for live play.
+
 ## Local run
 
 ```bash
@@ -10,6 +22,8 @@ python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
 export POKERKIT_API_KEY="use-a-long-random-secret"
+# Optional for local in-memory testing; required for durable production state:
+export DATABASE_URL="postgresql://..."
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -40,8 +54,8 @@ hand tests pass in CI.
 
 ## Not production-ready yet
 
-- State is currently held in process memory and is lost on service restart.
-  Persistent recovery and multi-instance coordination are required.
+- PostgreSQL persistence is implemented but is only active when
+  `DATABASE_URL` is configured on the engine service.
 - The Node Socket.IO adapter still needs to route every gameplay path
   (normal actions, leave/disconnect folds, table close, reconnect and chip
   updates) through PokerKit before this service can be enabled for players.
