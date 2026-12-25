@@ -78,8 +78,13 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     actor = state.actor_index
     boards = [_cards(state.get_board_cards(i)) for i in state.board_indices]
     rake_total = max(0, sum(game["starting_stacks"]) - sum(int(x) for x in state.stacks)) if not state.status else 0
-    net_pushed = sum(sum(int(x) for x in operation.amounts) for operation in state.operations if operation.__class__.__name__ == "ChipsPushing")
+    push_operations = [operation for operation in state.operations if operation.__class__.__name__ == "ChipsPushing"]
+    net_pushed = sum(sum(int(x) for x in operation.amounts) for operation in push_operations)
     gross_pot = net_pushed + rake_total if not state.status else int(state.total_pot_amount)
+    pot_distributions = [
+        {"pot_index": int(operation.pot_index), "awards": [int(x) for x in operation.amounts], "net_amount": sum(int(x) for x in operation.amounts)}
+        for operation in push_operations
+    ]
     return {
         "game_id": game["id"],
         "table_id": game["table_id"],
@@ -94,6 +99,7 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "pot": int(state.total_pot_amount) if state.status else 0,
         "gross_pot": int(gross_pot),
         "rake_total": int(rake_total),
+        "pot_distributions": pot_distributions,
         "side_pots": [int(x) for x in state.pot_amounts] if state.status else [],
         "actor_index": actor,
         "statuses": [bool(x) for x in state.statuses],
