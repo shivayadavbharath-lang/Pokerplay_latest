@@ -85,6 +85,38 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(result["rake_total"], 1)
         self.assertEqual(sum(result["stacks"]), 1999)
 
+    def test_side_pots_are_split_and_raked_independently(self):
+        table_id = "side-pot-table"
+        main.create_game(
+            main.CreateGame(
+                table_id=table_id,
+                variant="TEXAS",
+                player_ids=["short", "medium", "deep"],
+                stacks=[100, 200, 300],
+                small_blind=25,
+                big_blind=50,
+            ),
+            x_engine_key="test-engine-key",
+        )
+        game = main._games[table_id]
+        state = game["state"]
+        operations = 0
+        while state.status and operations < 3:
+            actor = state.actor_index
+            self.assertIsNotNone(actor)
+            main.player_action(
+                table_id,
+                main.PlayerAction(player_id=game["player_ids"][actor], action="allin"),
+                x_engine_key="test-engine-key",
+            )
+            operations += 1
+        result = main._snapshot(game)
+        self.assertFalse(result["status"], msg=f"side-pot hand did not finish: {result}")
+        self.assertEqual(result["gross_pot"], 500)
+        self.assertEqual(result["rake_total"], 25)
+        self.assertEqual(sum(result["stacks"]), 575)
+        self.assertEqual(sorted(pot["net_amount"] for pot in result["pot_distributions"]), [190, 285])
+
     def test_plo5_rejects_more_players_than_a_standard_deck_can_support(self):
         with self.assertRaises(Exception):
             main.create_game(
