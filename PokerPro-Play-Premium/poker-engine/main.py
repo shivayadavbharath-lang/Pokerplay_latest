@@ -70,7 +70,9 @@ def _cards(cards: Any) -> list[str]:
 
 def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     state = game["state"]
-    street = state.street
+    street_index = state.street_index
+    street_names = ("preflop", "flop", "turn", "river")
+    street = street_names[street_index] if street_index is not None and 0 <= street_index < len(street_names) else None
     actor = state.actor_index
     boards = getattr(state, "board_cards", [[]])
     return {
@@ -87,7 +89,7 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "side_pots": [int(x) for x in state.pot_amounts],
         "actor_index": actor,
         "statuses": [bool(x) for x in state.statuses],
-        "street": street.name.lower() if street is not None else None,
+        "street": street,
         "status": bool(state.status),
         "min_raise_to": getattr(state, "min_completion_betting_or_raising_to_amount", None),
         "max_raise_to": getattr(state, "max_completion_betting_or_raising_to_amount", None),
