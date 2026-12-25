@@ -56,7 +56,9 @@ class PokerKitEngineTests(unittest.TestCase):
                 result = main._snapshot(game)
                 self.assertFalse(result["status"])
                 self.assertEqual(len(result["board"]), 5, msg=f"{variant}: {result}")
-                self.assertEqual(sum(result["stacks"]), 2000)
+                self.assertEqual(sum(result["stacks"]), 1995)
+                self.assertEqual(result["rake_total"], 5)
+                self.assertEqual(result["gross_pot"], 100)
 
     def test_fold_is_resolved_by_pokerkit_and_awards_the_pot(self):
         self.create()
@@ -71,7 +73,9 @@ class PokerKitEngineTests(unittest.TestCase):
         )
         self.assertFalse(result["status"])
         self.assertEqual(result["pot"], 0)
-        self.assertEqual(sum(result["stacks"]), 2000)
+        self.assertEqual(sum(result["stacks"]), 1995)
+                self.assertEqual(result["rake_total"], 5)
+                self.assertEqual(result["gross_pot"], 100)
 
     def test_check_call_automatically_advances_board_to_showdown(self):
         self.create()
@@ -92,7 +96,9 @@ class PokerKitEngineTests(unittest.TestCase):
         result = main._snapshot(game)
         self.assertFalse(result["status"], "hand should reach terminal state without manual street dealing")
         self.assertEqual(len(result["board"]), 5, msg=f"trace={trace}; final={result}")
-        self.assertEqual(sum(result["stacks"]), 2000)
+        self.assertEqual(sum(result["stacks"]), 1995)
+                self.assertEqual(result["rake_total"], 5)
+                self.assertEqual(result["gross_pot"], 100)
 
     def test_plo5_rejects_more_players_than_a_standard_deck_can_support(self):
         with self.assertRaises(Exception):
