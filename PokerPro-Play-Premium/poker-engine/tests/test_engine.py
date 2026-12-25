@@ -33,7 +33,7 @@ class PokerKitEngineTests(unittest.TestCase):
                 self.assertTrue(all(len(cards) == expected_hole_cards for cards in result["holes"]))
                 self.assertTrue(all(stack >= 0 for stack in result["stacks"]))
                 state = main._games[f"test-{variant}"]["state"]
-                self.assertEqual(state.hole_dealing_count, expected_hole_cards)
+                self.assertEqual(main._game_class(variant).hole_dealing_count, expected_hole_cards)
 
     def test_fold_is_resolved_by_pokerkit_and_awards_the_pot(self):
         self.create()
@@ -55,18 +55,20 @@ class PokerKitEngineTests(unittest.TestCase):
         game = main._games["test-table"]
         state = game["state"]
         operations = 0
+        trace = []
         while state.status and operations < 30:
             actor = state.actor_index
             self.assertIsNotNone(actor)
-            main.player_action(
+            snapshot = main.player_action(
                 "test-table",
                 main.PlayerAction(player_id=game["player_ids"][actor], action="call"),
                 x_engine_key="test-engine-key",
             )
+            trace.append((operations, snapshot["street"], len(snapshot["board"]), snapshot["actor_index"], snapshot["stacks"]))
             operations += 1
         result = main._snapshot(game)
         self.assertFalse(result["status"], "hand should reach terminal state without manual street dealing")
-        self.assertEqual(len(result["board"]), 5)
+        self.assertEqual(len(result["board"]), 5, msg=f"trace={trace}; final={result}")
         self.assertEqual(sum(result["stacks"]), 2000)
 
     def test_plo5_rejects_more_players_than_a_standard_deck_can_support(self):
