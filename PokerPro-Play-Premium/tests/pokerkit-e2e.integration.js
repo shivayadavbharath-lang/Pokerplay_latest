@@ -173,7 +173,11 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine) {
         'unexpected actor ID in table state',
       );
       actor.emit('action', { type: 'call' });
-      state = await nextStatePromise;
+      try {
+        state = await nextStatePromise;
+      } catch (error) {
+        throw new Error(error.message + '; socketErrors=' + errors.join(' | ') + '; lastState=' + JSON.stringify(state));
+      }
       actions += 1;
 
       if (restartEngine && actions === 1) {
