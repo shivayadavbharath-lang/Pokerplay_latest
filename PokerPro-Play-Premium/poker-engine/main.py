@@ -1,17 +1,19 @@
-"""PokerKit-backed hand service.
+"""PokerKit-backed hand service with optional PostgreSQL state persistence.
 
 Node owns authentication, seating and Socket.IO. This service owns the rules and
-state of each hand. It is intentionally not enabled in production until the
-Node adapter, persistence and full integration tests are complete.
+state of each hand. The in-memory mode is for local tests only; production must
+set DATABASE_URL so hands survive process restarts and concurrent workers.
 """
 from __future__ import annotations
 
 import os
+import pickle
 import secrets
-from functools import partial
 import threading
+from functools import partial
 from typing import Any
 
+import psycopg
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from pokerkit import (
@@ -23,10 +25,12 @@ from pokerkit import (
 )
 from pokerkit.utilities import rake as pokerkit_rake
 
-app = FastAPI(title="PokerPro PokerKit Engine", version="0.2.0")
+app = FastAPI(title="PokerPro PokerKit Engine", version="0.3.0")
 _games: dict[str, dict[str, Any]] = {}
 _lock = threading.RLock()
 _API_KEY = os.getenv("POKERKIT_API_KEY", "")
+_DATABASE_URL = os.getenv("DATABASE_URL", "")
+_TABLE = "pokerkit_games"
 
 
 class OmahaFiveCardHand(OmahaHoldemHand):
@@ -66,6 +70,79 @@ def _authorize(key: str | None) -> None:
         raise HTTPException(status_code=401, detail="Invalid engine API key")
 
 
+def _connect():
+    if not _DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not configured")
+    return psycopg.connect(_DATABASE_URL, connect_timeout=5)
+
+
+def _ensure_schema(conn: psycopg.Connection) -> None:
+    # Additive-only table; this does not alter or delete any existing app tables.
+    conn.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS {_TABLE} (
+            table_id TEXT PRIMARY KEY,
+            state BYTEA NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+        """
+    )
+
+
+def _db_load(conn: psycopg.Connection, table_id: str, *, for_update: bool) -> dict[str, Any] | None:
+    suffix = " FOR UPDATE" if for_update else ""
+    row = conn.execute(
+        f"SELECT state FROM {_TABLE} WHERE table_id = %s{suffix}",
+        (table_id,),
+    ).fetchone()
+    return pickle.loads(bytes(row[0])) if row else None
+
+
+def _make_game(body: CreateGame) -> dict[str, Any]:
+    if len(body.player_ids) != len(body.stacks) or len(set(body.player_ids)) != len(body.player_ids):
+        raise HTTPException(status_code=400, detail="Player IDs and stacks must match and be unique")
+    if body.variant == "PLO5" and len(body.player_ids) > 8:
+        raise HTTPException(status_code=400, detail="PLO5 supports at most 8 players with a standard 52-card deck")
+    if any(stack <= 0 for stack in body.stacks):
+        raise HTTPException(status_code=400, detail="Every seated player must have a positive stack")
+    if body.big_blind <= body.small_blind:
+        raise HTTPException(status_code=400, detail="Big blind must exceed small blind")
+
+    automations = (
+        Automation.ANTE_POSTING,
+        Automation.BET_COLLECTION,
+        Automation.BLIND_OR_STRADDLE_POSTING,
+        Automation.CARD_BURNING,
+        Automation.HOLE_DEALING,
+        Automation.BOARD_DEALING,
+        Automation.RUNOUT_COUNT_SELECTION,
+        Automation.HOLE_CARDS_SHOWING_OR_MUCKING,
+        Automation.HAND_KILLING,
+        Automation.CHIPS_PUSHING,
+        Automation.CHIPS_PULLING,
+    )
+    game_class = _game_class(body.variant)
+    state = game_class.create_state(
+        automations,
+        True,
+        0,
+        (body.small_blind, body.big_blind),
+        body.big_blind,
+        tuple(body.stacks),
+        len(body.player_ids),
+        mode=Mode.CASH_GAME,
+        rake=partial(pokerkit_rake, percentage=0.05),
+    )
+    return {
+        "id": secrets.token_urlsafe(18),
+        "table_id": body.table_id,
+        "variant": body.variant,
+        "player_ids": list(body.player_ids),
+        "starting_stacks": list(body.stacks),
+        "state": state,
+    }
+
+
 def _cards(cards: Any) -> list[str]:
     return [str(card) for card in (cards or [])]
 
@@ -75,7 +152,6 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     street_index = state.street_index
     street_names = ("preflop", "flop", "turn", "river")
     street = street_names[street_index] if street_index is not None and 0 <= street_index < len(street_names) else None
-    actor = state.actor_index
     boards = [_cards(state.get_board_cards(i)) for i in state.board_indices]
     rake_total = max(0, sum(game["starting_stacks"]) - sum(int(x) for x in state.stacks)) if not state.status else 0
     push_operations = [operation for operation in state.operations if operation.__class__.__name__ == "ChipsPushing"]
@@ -101,7 +177,7 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "rake_total": int(rake_total),
         "pot_distributions": pot_distributions,
         "side_pots": [int(x) for x in state.pot_amounts] if state.status else [],
-        "actor_index": actor,
+        "actor_index": state.actor_index,
         "statuses": [bool(x) for x in state.statuses],
         "street": street,
         "status": bool(state.status),
@@ -122,9 +198,68 @@ def _game_class(variant: str):
     raise HTTPException(status_code=400, detail="Unsupported poker variant")
 
 
+def _apply_player_action(game: dict[str, Any], body: PlayerAction) -> dict[str, Any]:
+    if not game["state"].status:
+        raise HTTPException(status_code=409, detail="This PokerKit hand is already complete")
+    if body.player_id not in game["player_ids"]:
+        raise HTTPException(status_code=403, detail="Player is not seated at this table")
+
+    state = game["state"]
+    expected_index = state.actor_index
+    if expected_index is None or game["player_ids"][expected_index] != body.player_id:
+        raise HTTPException(status_code=409, detail="It is not this player's turn")
+
+    try:
+        if body.action == "fold":
+            state.fold()
+        elif body.action in ("check", "call"):
+            outstanding = max(0, max(state.bets) - int(state.bets[expected_index]))
+            if body.action == "check" and outstanding:
+                raise HTTPException(status_code=422, detail="Cannot check while facing a bet")
+            state.check_or_call()
+        elif body.action == "raise":
+            if body.raise_to is None:
+                raise HTTPException(status_code=400, detail="raise_to is required")
+            state.complete_bet_or_raise_to(body.raise_to)
+        elif body.action == "allin":
+            # In pot-limit Omaha, an all-in raise above the pot limit is illegal.
+            # A short all-in call is still handled by check_or_call.
+            player_stack = int(state.stacks[expected_index])
+            call_amount = max(0, max(state.bets) - int(state.bets[expected_index]))
+            max_raise_to = state.max_completion_betting_or_raising_to_amount
+            if player_stack <= call_amount or max_raise_to is None:
+                state.check_or_call()
+            else:
+                all_in_to = int(state.bets[expected_index]) + player_stack
+                if all_in_to > int(max_raise_to):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="That all-in exceeds the pot limit. Use a pot-sized raise instead.",
+                    )
+                state.complete_bet_or_raise_to(all_in_to)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"PokerKit rejected action: {exc}") from exc
+
+    return _snapshot(game)
+
+
+@app.on_event("startup")
+def initialize_persistence() -> None:
+    if _DATABASE_URL:
+        with _connect() as conn:
+            _ensure_schema(conn)
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "service": "pokerkit-engine", "version": "0.2.0"}
+    return {
+        "ok": True,
+        "service": "pokerkit-engine",
+        "version": "0.3.0",
+        "persistence": "postgres" if _DATABASE_URL else "in-memory (development only)",
+    }
 
 
 @app.get("/capabilities")
@@ -149,63 +284,44 @@ def capabilities() -> dict[str, Any]:
             "showdown, hand killing and chip distribution",
         ],
         "production_ready": False,
-        "persistence": "in-memory only",
+        "persistence": "postgres" if _DATABASE_URL else "in-memory only",
     }
 
 
 @app.post("/games")
 def create_game(body: CreateGame, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
     _authorize(x_engine_key)
-    if len(body.player_ids) != len(body.stacks) or len(set(body.player_ids)) != len(body.player_ids):
-        raise HTTPException(status_code=400, detail="Player IDs and stacks must match and be unique")
-    if body.variant == "PLO5" and len(body.player_ids) > 8:
-        raise HTTPException(status_code=400, detail="PLO5 supports at most 8 players with a standard 52-card deck")
-    if any(stack <= 0 for stack in body.stacks):
-        raise HTTPException(status_code=400, detail="Every seated player must have a positive stack")
-    if body.big_blind <= body.small_blind:
-        raise HTTPException(status_code=400, detail="Big blind must exceed small blind")
-
-    # PokerKit automates mechanical steps after each player action. This makes
-    # its state machine responsible for hole dealing, street transitions,
-    # burns, showdown and chip distribution rather than a parallel Node engine.
-    automations = (
-        Automation.ANTE_POSTING,
-        Automation.BET_COLLECTION,
-        Automation.BLIND_OR_STRADDLE_POSTING,
-        Automation.CARD_BURNING,
-        Automation.HOLE_DEALING,
-        Automation.BOARD_DEALING,
-        Automation.RUNOUT_COUNT_SELECTION,
-        Automation.HOLE_CARDS_SHOWING_OR_MUCKING,
-        Automation.HAND_KILLING,
-        Automation.CHIPS_PUSHING,
-        Automation.CHIPS_PULLING,
-    )
-    game_class = _game_class(body.variant)
-
     with _lock:
-        if body.table_id in _games:
-            raise HTTPException(status_code=409, detail="A PokerKit game already exists for this table")
-        state = game_class.create_state(
-            automations,
-            True,
-            0,
-            (body.small_blind, body.big_blind),
-            body.big_blind,
-            tuple(body.stacks),
-            len(body.player_ids),
-            mode=Mode.CASH_GAME,
-            rake=partial(pokerkit_rake, percentage=0.05),
-        )
-        game = {
-            "id": secrets.token_urlsafe(18),
-            "table_id": body.table_id,
-            "variant": body.variant,
-            "player_ids": list(body.player_ids),
-            "starting_stacks": list(body.stacks),
-            "state": state,
-        }
+        game = _make_game(body)
+        if _DATABASE_URL:
+            with _connect() as conn:
+                _ensure_schema(conn)
+                if conn.execute(f"SELECT 1 FROM {_TABLE} WHERE table_id = %s", (body.table_id,)).fetchone():
+                    raise HTTPException(status_code=409, detail="A PokerKit game already exists for this table")
+                conn.execute(
+                    f"INSERT INTO {_TABLE} (table_id, state) VALUES (%s, %s)",
+                    (body.table_id, pickle.dumps(game, protocol=pickle.HIGHEST_PROTOCOL)),
+                )
+        else:
+            if body.table_id in _games:
+                raise HTTPException(status_code=409, detail="A PokerKit game already exists for this table")
+            _games[body.table_id] = game
         _games[body.table_id] = game
+        return _snapshot(game)
+
+
+@app.get("/games/{table_id}")
+def get_game(table_id: str, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    with _lock:
+        if _DATABASE_URL:
+            with _connect() as conn:
+                _ensure_schema(conn)
+                game = _db_load(conn, table_id, for_update=False)
+        else:
+            game = _games.get(table_id)
+        if not game:
+            raise HTTPException(status_code=404, detail="PokerKit game not found")
         return _snapshot(game)
 
 
@@ -217,58 +333,35 @@ def player_action(
 ) -> dict[str, Any]:
     _authorize(x_engine_key)
     with _lock:
+        if _DATABASE_URL:
+            with _connect() as conn:
+                _ensure_schema(conn)
+                game = _db_load(conn, table_id, for_update=True)
+                if not game:
+                    raise HTTPException(status_code=404, detail="PokerKit game not found")
+                result = _apply_player_action(game, body)
+                conn.execute(
+                    f"UPDATE {_TABLE} SET state = %s, updated_at = NOW() WHERE table_id = %s",
+                    (pickle.dumps(game, protocol=pickle.HIGHEST_PROTOCOL), table_id),
+                )
+                _games[table_id] = game
+                return result
         game = _games.get(table_id)
         if not game:
             raise HTTPException(status_code=404, detail="PokerKit game not found")
-        if not game["state"].status:
-            raise HTTPException(status_code=409, detail="This PokerKit hand is already complete")
-        if body.player_id not in game["player_ids"]:
-            raise HTTPException(status_code=403, detail="Player is not seated at this table")
-
-        state = game["state"]
-        expected_index = state.actor_index
-        if expected_index is None or game["player_ids"][expected_index] != body.player_id:
-            raise HTTPException(status_code=409, detail="It is not this player's turn")
-
-        try:
-            if body.action == "fold":
-                state.fold()
-            elif body.action in ("check", "call"):
-                outstanding = max(0, max(state.bets) - int(state.bets[expected_index]))
-                if body.action == "check" and outstanding:
-                    raise HTTPException(status_code=422, detail="Cannot check while facing a bet")
-                state.check_or_call()
-            elif body.action == "raise":
-                if body.raise_to is None:
-                    raise HTTPException(status_code=400, detail="raise_to is required")
-                state.complete_bet_or_raise_to(body.raise_to)
-            elif body.action == "allin":
-                # In pot-limit Omaha, an all-in raise above the pot limit is
-                # illegal. A short all-in call is still handled by check_or_call.
-                player_stack = int(state.stacks[expected_index])
-                call_amount = max(0, max(state.bets) - int(state.bets[expected_index]))
-                max_raise_to = state.max_completion_betting_or_raising_to_amount
-                if player_stack <= call_amount or max_raise_to is None:
-                    state.check_or_call()
-                else:
-                    all_in_to = int(state.bets[expected_index]) + player_stack
-                    if all_in_to > int(max_raise_to):
-                        raise HTTPException(
-                            status_code=422,
-                            detail="That all-in exceeds the pot limit. Use a pot-sized raise instead.",
-                        )
-                    state.complete_bet_or_raise_to(all_in_to)
-        except HTTPException:
-            raise
-        except Exception as exc:
-            raise HTTPException(status_code=422, detail=f"PokerKit rejected action: {exc}") from exc
-
-        return _snapshot(game)
+        return _apply_player_action(game, body)
 
 
 @app.delete("/games/{table_id}")
 def delete_game(table_id: str, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
     _authorize(x_engine_key)
     with _lock:
-        removed = _games.pop(table_id, None) is not None
+        if _DATABASE_URL:
+            with _connect() as conn:
+                _ensure_schema(conn)
+                cursor = conn.execute(f"DELETE FROM {_TABLE} WHERE table_id = %s", (table_id,))
+                removed = cursor.rowcount > 0
+        else:
+            removed = _games.pop(table_id, None) is not None
+        _games.pop(table_id, None)
         return {"deleted": removed, "table_id": table_id}
