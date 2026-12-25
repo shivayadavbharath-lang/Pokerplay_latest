@@ -37,6 +37,27 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 All game mutation endpoints require the `x-engine-key` header. The engine
 refuses game creation if its `POKERKIT_API_KEY` is not configured.
 
+## Render service configuration
+
+Create a separate Python web service from this repository and branch
+`pokerkit-integration` with:
+
+- Root directory: `PokerPro-Play-Premium/poker-engine`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Health check path: `/health`
+- Engine environment variables: `POKERKIT_API_KEY` and `DATABASE_URL`
+
+On the Node service, set `POKERKIT_ENGINE_URL` to the Python service URL and
+the same `POKERKIT_API_KEY`. Only set `POKERKIT_ENABLED=true` after the
+staging Node service has passed end-to-end testing. Keep the production Node
+service on its existing branch until then.
+
+Use the existing Render PostgreSQL External Database URL for `DATABASE_URL`;
+the engine only creates its own `pokerkit_games` table. The current free
+PostgreSQL instance has a scheduled expiry, so it must be renewed or upgraded
+before a production launch.
+
 ## Engine behavior
 
 PokerKit owns the betting state, legal actor order, stacks, bets, hole cards,
