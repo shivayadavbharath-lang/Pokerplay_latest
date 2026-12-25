@@ -172,7 +172,10 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine) {
         state.turnId === ownerSession.playerId || state.turnId === playerSession.playerId,
         'unexpected actor ID in table state',
       );
-      actor.emit('action', { type: 'call' });
+      const actorPlayer = state.players.find(player => player.id === state.turnId);
+      assert.ok(actorPlayer, 'current actor must exist in the table state');
+      const actionType = Number(actorPlayer.bet) < Number(state.currentBet) ? 'call' : 'check';
+      actor.emit('action', { type: actionType });
       try {
         state = await nextStatePromise;
       } catch (error) {
