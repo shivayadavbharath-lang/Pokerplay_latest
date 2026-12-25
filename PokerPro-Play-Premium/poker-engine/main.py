@@ -141,6 +141,8 @@ def create_game(body: CreateGame, x_engine_key: str | None = Header(default=None
     _authorize(x_engine_key)
     if len(body.player_ids) != len(body.stacks) or len(set(body.player_ids)) != len(body.player_ids):
         raise HTTPException(status_code=400, detail="Player IDs and stacks must match and be unique")
+    if body.variant == "PLO5" and len(body.player_ids) > 8:
+        raise HTTPException(status_code=400, detail="PLO5 supports at most 8 players with a standard 52-card deck")
     if any(stack <= 0 for stack in body.stacks):
         raise HTTPException(status_code=400, detail="Every seated player must have a positive stack")
     if body.big_blind <= body.small_blind:
@@ -156,6 +158,7 @@ def create_game(body: CreateGame, x_engine_key: str | None = Header(default=None
         Automation.CARD_BURNING,
         Automation.HOLE_DEALING,
         Automation.BOARD_DEALING,
+        Automation.RUNOUT_COUNT_SELECTION,
         Automation.HOLE_CARDS_SHOWING_OR_MUCKING,
         Automation.HAND_KILLING,
         Automation.CHIPS_PUSHING,
