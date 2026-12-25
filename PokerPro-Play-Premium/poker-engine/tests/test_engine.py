@@ -23,6 +23,27 @@ class PokerKitEngineTests(unittest.TestCase):
             x_engine_key="test-engine-key",
         )
 
+    def play_checkdown(self, table_id):
+        game = main._games[table_id]
+        state = game["state"]
+        operations = 0
+        while state.status and operations < 30:
+            actor = state.actor_index
+            self.assertIsNotNone(actor)
+            main.player_action(
+                table_id,
+                main.PlayerAction(player_id=game["player_ids"][actor], action="call"),
+                x_engine_key="test-engine-key",
+            )
+            operations += 1
+        result = main._snapshot(game)
+        self.assertFalse(result["status"], "hand should reach terminal state without manual street dealing")
+        self.assertEqual(len(result["board"]), 5, msg=f"final snapshot={result}")
+        self.assertEqual(result["gross_pot"], 100)
+        self.assertEqual(result["rake_total"], 5)
+        self.assertEqual(sum(result["stacks"]), 1995)
+        return result
+
     def test_supported_variants_create_real_pokerkit_states(self):
         for variant, expected_hole_cards in (("TEXAS", 2), ("PLO4", 4), ("PLO5", 5)):
             with self.subTest(variant=variant):
@@ -32,39 +53,26 @@ class PokerKitEngineTests(unittest.TestCase):
                 self.assertEqual(len(result["holes"]), 2)
                 self.assertTrue(all(len(cards) == expected_hole_cards for cards in result["holes"]))
                 self.assertTrue(all(stack >= 0 for stack in result["stacks"]))
-                state = main._games[f"test-{variant}"]["state"]
                 self.assertEqual(main._game_class(variant).hole_dealing_count, expected_hole_cards)
 
+    def test_texas_completes_all_streets_and_applies_rake(self):
+        self.create()
+        result = self.play_checkdown("test-table")
+        self.assertEqual(result["board_count"], 1)
+
     def test_plo4_and_plo5_complete_full_board_hands(self):
-        for variant, hole_count in (("PLO4", 4), ("PLO5", 5)):
+        for variant in ("PLO4", "PLO5"):
             with self.subTest(variant=variant):
                 table_id = f"full-{variant}"
                 self.create(variant, table_id)
-                game = main._games[table_id]
-                state = game["state"]
-                self.assertTrue(all(len(cards) == hole_count for cards in main._snapshot(game)["holes"]))
-                operations = 0
-                while state.status and operations < 30:
-                    actor = state.actor_index
-                    self.assertIsNotNone(actor)
-                    main.player_action(
-                        table_id,
-                        main.PlayerAction(player_id=game["player_ids"][actor], action="call"),
-                        x_engine_key="test-engine-key",
-                    )
-                    operations += 1
-                result = main._snapshot(game)
-                self.assertFalse(result["status"])
-                self.assertEqual(len(result["board"]), 5, msg=f"{variant}: {result}")
-                self.assertEqual(sum(result["stacks"]), 1995)
-                self.assertEqual(result["rake_total"], 5)
-                self.assertEqual(result["gross_pot"], 100)
+                result = self.play_checkdown(table_id)
+                expected_hole_cards = 4 if variant == "PLO4" else 5
+                self.assertTrue(all(len(cards) in (0, expected_hole_cards) for cards in result["holes"]))
 
-    def test_fold_is_resolved_by_pokerkit_and_awards_the_pot(self):
+    def test_fold_is_resolved_by_pokerkit_and_rakes_completed_pot(self):
         self.create()
         game = main._games["test-table"]
-        state = game["state"]
-        actor = state.actor_index
+        actor = game["state"].actor_index
         player_id = game["player_ids"][actor]
         result = main.player_action(
             "test-table",
@@ -73,32 +81,9 @@ class PokerKitEngineTests(unittest.TestCase):
         )
         self.assertFalse(result["status"])
         self.assertEqual(result["pot"], 0)
+        self.assertEqual(result["gross_pot"], 100)
+        self.assertEqual(result["rake_total"], 5)
         self.assertEqual(sum(result["stacks"]), 1995)
-                self.assertEqual(result["rake_total"], 5)
-                self.assertEqual(result["gross_pot"], 100)
-
-    def test_check_call_automatically_advances_board_to_showdown(self):
-        self.create()
-        game = main._games["test-table"]
-        state = game["state"]
-        operations = 0
-        trace = []
-        while state.status and operations < 30:
-            actor = state.actor_index
-            self.assertIsNotNone(actor)
-            snapshot = main.player_action(
-                "test-table",
-                main.PlayerAction(player_id=game["player_ids"][actor], action="call"),
-                x_engine_key="test-engine-key",
-            )
-            trace.append((operations, snapshot["street"], len(snapshot["board"]), snapshot["actor_index"], snapshot["stacks"]))
-            operations += 1
-        result = main._snapshot(game)
-        self.assertFalse(result["status"], "hand should reach terminal state without manual street dealing")
-        self.assertEqual(len(result["board"]), 5, msg=f"trace={trace}; final={result}")
-        self.assertEqual(sum(result["stacks"]), 1995)
-                self.assertEqual(result["rake_total"], 5)
-                self.assertEqual(result["gross_pot"], 100)
 
     def test_plo5_rejects_more_players_than_a_standard_deck_can_support(self):
         with self.assertRaises(Exception):
@@ -124,7 +109,7 @@ class PokerKitEngineTests(unittest.TestCase):
                 x_engine_key=None,
             )
 
-    def test_plo5_evaluator_requires_two_hole_and_three_board_cards(self):
+    def test_plo5_evaluator_accepts_five_hole_cards_with_omaha_hand_rules(self):
         hand = main.OmahaFiveCardHand.from_game(
             "AsKsQhJh2d",
             "Ts9s8s7c6c",
