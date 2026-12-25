@@ -25,5 +25,6 @@ module.exports={
   health:()=>request('/health'),
   capabilities:()=>request('/capabilities'),
   createGame:payload=>request('/games',{method:'POST',body:JSON.stringify(payload)}),
-  action:(tableId,payload)=>request('/games/'+encodeURIComponent(tableId)+'/actions',{method:'POST',body:JSON.stringify(payload)})
+  action:(tableId,payload)=>request('/games/'+encodeURIComponent(tableId)+'/actions',{method:'POST',body:JSON.stringify(payload)}),
+  deleteGame:tableId=>request('/games/'+encodeURIComponent(tableId),{method:'DELETE'})
 };
