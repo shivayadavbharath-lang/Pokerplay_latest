@@ -3,7 +3,7 @@ const app=express(),server=http.createServer(app),io=new Server(server);app.use(
 const pokerKit=require('./pokerkit-client');
 app.get('/api/engine/status',async(req,res)=>{
   if(!pokerKit.configured())return res.json({configured:false,connected:false,engine:'PokerKit',message:'Set POKERKIT_ENGINE_URL to connect the Python engine.'});
-  try{const [health,capabilities]=await Promise.all([pokerKit.health(),pokerKit.capabilities()]);res.json({configured:true,connected:health.ok===true,health,capabilities})}
+  try{const [health,capabilities]=await Promise.all([pokerKit.health(),pokerKit.capabilities()]);res.json({configured:true,enabled:pokerKitEnabled(),apiKeyConfigured:!!process.env.POKERKIT_API_KEY,connected:health.ok===true,health,capabilities})}
   catch(e){res.status(503).json({configured:true,connected:false,engine:'PokerKit',error:e.message})}
 });
 const DATA=path.join(__dirname,'data.json'),AUTH=path.join(__dirname,'auth.json'),ARCHIVE=path.join(__dirname,'closed-sessions.json'),rooms=new Map(),closedSessions=[],users=new Map(),otpCodes=new Map(),authTokens=new Map(),approvedOwners=new Set(),SUITS=['s','h','d','c'],RANKS=['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
