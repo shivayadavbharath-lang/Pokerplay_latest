@@ -125,7 +125,7 @@ function createNodeSandbox() {
   return dir;
 }
 
-async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox) {
+async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox, getNodeLogs) {
   const ownerPhone = MASTER_PHONE;
   const playerPhone = '+1555000000' + (index + 2);
   const playerToken = await authenticate(baseUrl, playerPhone, 'player');
@@ -207,7 +207,9 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     assert.equal(state.community.length, 5, 'complete five-card board expected for ' + variant);
     assert.equal(state.pot, 0);
     assert.equal(state.players.reduce((sum, player) => sum + Number(player.chips || 0), 0), 1995);
-    const persistedRooms = JSON.parse(fs.readFileSync(path.join(sandbox, 'data.json'), 'utf8'));
+    const persistedText = fs.readFileSync(path.join(sandbox, 'data.json'), 'utf8');
+    assert.ok(persistedText.trim().length > 0, 'data.json should not be empty; nodeLogs=' + getNodeLogs());
+    const persistedRooms = JSON.parse(persistedText);
     const persistedRoom = persistedRooms.find(room => room.code === ownerSession.code);
     assert.ok(persistedRoom, 'completed room should be persisted');
     assert.equal(persistedRoom.phase, 'showdown');
@@ -240,6 +242,25 @@ test('PokerKit drives live Socket.IO hands for Texas, PLO4 and PLO5 and survives
   const sandbox = createNodeSandbox();
   let engine = startEngine(enginePort);
   let nodeServer;
+  let nodeLogs = '';
+  const startNodeServer = () => {
+    const child = spawn('node', ['server.js'], {
+      cwd: sandbox,
+      env: {
+        ...process.env,
+        PORT: String(nodePort),
+        NODE_ENV: 'test',
+        MASTER_OWNER_PHONE: MASTER_PHONE,
+        POKERKIT_ENGINE_URL: engineUrl,
+        POKERKIT_API_KEY: API_KEY,
+        POKERKIT_ENABLED: 'true',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    child.stdout.on('data', data => { nodeLogs += data.toString(); });
+    child.stderr.on('data', data => { nodeLogs += data.toString(); });
+    return child;
+  };
 
   t.after(async () => {
     await stopProcess(nodeServer);
@@ -248,19 +269,7 @@ test('PokerKit drives live Socket.IO hands for Texas, PLO4 and PLO5 and survives
   });
 
   await waitForJson(engineUrl + '/health', data => data.ok && data.persistence === 'postgres', engine);
-  nodeServer = spawn('node', ['server.js'], {
-    cwd: sandbox,
-    env: {
-      ...process.env,
-      PORT: String(nodePort),
-      NODE_ENV: 'test',
-      MASTER_OWNER_PHONE: MASTER_PHONE,
-      POKERKIT_ENGINE_URL: engineUrl,
-      POKERKIT_API_KEY: API_KEY,
-      POKERKIT_ENABLED: 'true',
-    },
-    stdio: 'ignore',
-  });
+  nodeServer = startNodeServer();
   await waitForJson(
     nodeUrl + '/api/engine/status',
     data => data.connected && data.enabled && data.apiKeyConfigured,
@@ -280,19 +289,7 @@ test('PokerKit drives live Socket.IO hands for Texas, PLO4 and PLO5 and survives
       nodeServer.once('exit', resolve);
       nodeServer.kill('SIGKILL');
     });
-    nodeServer = spawn('node', ['server.js'], {
-      cwd: sandbox,
-      env: {
-        ...process.env,
-        PORT: String(nodePort),
-        NODE_ENV: 'test',
-        MASTER_OWNER_PHONE: MASTER_PHONE,
-        POKERKIT_ENGINE_URL: engineUrl,
-        POKERKIT_API_KEY: API_KEY,
-        POKERKIT_ENABLED: 'true',
-      },
-      stdio: 'ignore',
-    });
+    nodeServer = startNodeServer();
     await waitForJson(
       nodeUrl + '/api/engine/status',
       data => data.connected && data.enabled && data.apiKeyConfigured,
@@ -311,7 +308,7 @@ test('PokerKit drives live Socket.IO hands for Texas, PLO4 and PLO5 and survives
   };
 
   for (const [index, variant] of ['TEXAS', 'PLO4', 'PLO5'].entries()) {
-    await playVariant(nodeUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox);
+    await playVariant(nodeUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox, () => nodeLogs.slice(-5000));
   }
   assert.equal(restartCount, 3, 'engine should have been restarted during each live hand');
 });
