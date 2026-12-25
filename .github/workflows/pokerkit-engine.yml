@@ -1,0 +1,39 @@
+name: PokerKit integration checks
+
+on:
+  push:
+    branches: [pokerkit-integration]
+    paths:
+      - "PokerPro-Play-Premium/**"
+      - ".github/workflows/pokerkit-engine.yml"
+  pull_request:
+    paths:
+      - "PokerPro-Play-Premium/**"
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PokerPro-Play-Premium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run check
+      - run: npm test
+
+  python-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PokerPro-Play-Premium/poker-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
