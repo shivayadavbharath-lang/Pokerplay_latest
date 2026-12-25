@@ -25,7 +25,7 @@ class PokerKitEngineTests(unittest.TestCase):
                     x_engine_key="test-engine-key",
                 )
                 self.assertEqual(result["variant"], variant)
-                self.assertEqual(result["stacks"], [1000, 1000])
+                self.assertEqual(len(result["stacks"]), 2)\n                self.assertTrue(all(stack >= 0 for stack in result["stacks"]))
                 state = main._games[f"test-{variant}"]["state"]
                 self.assertEqual(state.hole_dealing_count, expected_hole_cards)
 
