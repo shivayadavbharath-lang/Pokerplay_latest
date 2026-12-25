@@ -1,5 +1,11 @@
 const express=require('express'),http=require('http'),{Server}=require('socket.io'),{Hand}=require('pokersolver'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 const app=express(),server=http.createServer(app),io=new Server(server);app.use(express.json());app.use(express.static(path.join(__dirname,'public')));
+const pokerKit=require('./pokerkit-client');
+app.get('/api/engine/status',async(req,res)=>{
+  if(!pokerKit.configured())return res.json({configured:false,connected:false,engine:'PokerKit',message:'Set POKERKIT_ENGINE_URL to connect the Python engine.'});
+  try{const [health,capabilities]=await Promise.all([pokerKit.health(),pokerKit.capabilities()]);res.json({configured:true,connected:health.ok===true,health,capabilities})}
+  catch(e){res.status(503).json({configured:true,connected:false,engine:'PokerKit',error:e.message})}
+});
 const DATA=path.join(__dirname,'data.json'),AUTH=path.join(__dirname,'auth.json'),ARCHIVE=path.join(__dirname,'closed-sessions.json'),rooms=new Map(),closedSessions=[],users=new Map(),otpCodes=new Map(),authTokens=new Map(),approvedOwners=new Set(),SUITS=['s','h','d','c'],RANKS=['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
 const REAL_MONEY_RAKE_ENABLED=false; // Deliberately disabled: virtual-chip testing only.
 function save(){try{fs.writeFileSync(DATA,JSON.stringify([...rooms.values()]),{mode:0o600});}catch(e){console.error('Save failed',e.message)}}
