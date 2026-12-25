@@ -69,6 +69,18 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(len(result["board"]), 5)
         self.assertEqual(sum(result["stacks"]), 2000)
 
+    def test_plo5_rejects_more_players_than_a_standard_deck_can_support(self):
+        with self.assertRaises(Exception):
+            main.create_game(
+                main.CreateGame(
+                    table_id="too-many-plo5",
+                    variant="PLO5",
+                    player_ids=[f"p{i}" for i in range(9)],
+                    stacks=[1000] * 9,
+                ),
+                x_engine_key="test-engine-key",
+            )
+
     def test_game_creation_rejects_missing_engine_key(self):
         with self.assertRaises(Exception):
             main.create_game(
