@@ -126,13 +126,14 @@ def capabilities() -> dict[str, Any]:
     return {
         "engine": "PokerKit 0.7.9",
         "variants": {
-            "TEXAS": {"class": "NoLimitTexasHoldem", "hole_cards": 2, "betting": "no-limit"},
-            "PLO4": {"class": "PotLimitOmahaHoldem", "hole_cards": 4, "betting": "pot-limit"},
+            "TEXAS": {"class": "NoLimitTexasHoldem", "hole_cards": 2, "betting": "no-limit", "max_players": 10},
+            "PLO4": {"class": "PotLimitOmahaHoldem", "hole_cards": 4, "betting": "pot-limit", "max_players": 10},
             "PLO5": {
                 "class": "PotLimitOmahaFiveCardHoldem",
                 "hole_cards": 5,
                 "betting": "pot-limit",
                 "status": "experimental; must pass PLO5-specific evaluation tests",
+                "max_players": 8,
             },
         },
         "automatic_operations": [
