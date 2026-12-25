@@ -36,7 +36,7 @@ function syncPokerKitState(r,s){
  ids.forEach((pid,i)=>{const p=r.players.find(x=>x.id===pid);if(!p)return;p.chips=Number(stacks[i])||0;p.bet=Number(bets[i])||0;p.cards=holes[i]||[];p.folded=statuses[i]===false;p.allIn=!p.folded&&p.chips===0;p.status=p.pendingFold?'disconnected':p.folded?'folded':p.allIn?'allIn':'playing'});
  r.community=s.board||[];r.pot=Number(s.pot)||0;r.currentBet=Math.max(0,...bets.map(Number));r.turnId=s.actor_index==null?null:ids[s.actor_index];r.phase=s.status?(s.street||'preflop'):'showdown';
  if(Number.isFinite(Number(s.min_raise_to)))r.minRaise=Math.max(1,Number(s.min_raise_to)-r.currentBet);
- if(!s.status){const payoffs=s.payoffs||[],best=Math.max(0,...payoffs.map(Number));const winners=payoffs.map((v,i)=>Number(v)===best&&best>0?ids[i]:null).filter(Boolean).map(pid=>r.players.find(p=>p.id===pid)?.name).filter(Boolean);r.message=winners.length?winners.join(', ')+' wins the hand':'Hand complete';r.pot=0;r.currentBet=0;r.turnId=null}else r.message=r.phase.toUpperCase()+' · PokerKit action';
+ if(!s.status){const payoffs=s.payoffs||[],best=Math.max(0,...payoffs.map(Number));const winners=payoffs.map((v,i)=>Number(v)===best&&best>0?ids[i]:null).filter(Boolean).map(pid=>r.players.find(p=>p.id===pid)?.name).filter(Boolean);r.message=winners.length?winners.join(', ')+' wins the hand':'Hand complete';r.pot=0;r.currentBet=0;r.turnId=null;const rake=Number(s.rake_total)||0;if(rake>0){r.rakeTotal=(Number(r.rakeTotal)||0)+rake;r.rakeLedger=r.rakeLedger||[];r.rakeLedger.push({hand:r.handNumber,pot:Number(s.gross_pot)||rake,rake,at:new Date().toISOString(),variant:r.variant})}}else r.message=r.phase.toUpperCase()+' · PokerKit action';
  return s;
 }
 async function applyPendingPokerKitFolds(r,snapshot){
