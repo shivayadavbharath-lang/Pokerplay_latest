@@ -1,0 +1,37 @@
+name: PokerKit runtime checks
+
+on:
+  push:
+    branches: [pokerkit-engine-integration]
+    paths:
+      - "PokerPro-Play-Premium/**"
+      - ".github/workflows/pokerkit-runtime.yml"
+  pull_request:
+    paths:
+      - "PokerPro-Play-Premium/**"
+      - ".github/workflows/pokerkit-runtime.yml"
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PokerPro-Play-Premium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: PokerPro-Play-Premium/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: PokerPro-Play-Premium/requirements.txt
+      - run: npm ci
+      - run: pip install -r requirements.txt
+      - name: Verify PokerKit game classes
+        run: python -c "from pokerkit import NoLimitTexasHoldem, PotLimitOmahaHoldem; print('PokerKit classes available')"
+      - run: npm run check
+      - run: npm test
