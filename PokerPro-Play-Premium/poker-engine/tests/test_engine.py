@@ -1,4 +1,5 @@
 import os
+import pickle
 import unittest
 
 os.environ["POKERKIT_API_KEY"] = "test-engine-key"
@@ -54,6 +55,13 @@ class PokerKitEngineTests(unittest.TestCase):
                 self.assertTrue(all(len(cards) == expected_hole_cards for cards in result["holes"]))
                 self.assertTrue(all(stack >= 0 for stack in result["stacks"]))
                 self.assertEqual(main._game_class(variant).hole_dealing_count, expected_hole_cards)
+
+    def test_pokerkit_state_is_pickle_serializable_for_postgres_storage(self):
+        self.create("PLO5", "pickle-test")
+        original = main._games["pickle-test"]
+        restored = pickle.loads(pickle.dumps(original, protocol=pickle.HIGHEST_PROTOCOL))
+        self.assertEqual(main._snapshot(restored)["variant"], "PLO5")
+        self.assertEqual(main._snapshot(restored)["stacks"], main._snapshot(original)["stacks"])
 
     def test_texas_completes_all_streets_and_applies_rake(self):
         self.create()
