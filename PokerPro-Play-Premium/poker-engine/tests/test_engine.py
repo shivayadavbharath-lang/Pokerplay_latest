@@ -60,7 +60,7 @@ class PokerKitEngineTests(unittest.TestCase):
             self.assertIsNotNone(actor)
             main.player_action(
                 "test-table",
-                main.PlayerAction(player_id=game["player_ids"][actor], action="check"),
+                main.PlayerAction(player_id=game["player_ids"][actor], action="call"),
                 x_engine_key="test-engine-key",
             )
             operations += 1
