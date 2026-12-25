@@ -1,8 +1,8 @@
-"""PokerKit engine API for PokerPro-Play.
+"""PokerKit-backed hand service.
 
-This service is deliberately separate from the Node.js lobby/socket server.
-The Node server remains authoritative for accounts, seats and table membership;
-this service owns poker rules/state once a table is migrated to it.
+Node owns authentication, seating and Socket.IO. This service owns the rules and
+state of each hand. It is intentionally not enabled in production until the
+Node adapter, persistence and full integration tests are complete.
 """
 from __future__ import annotations
 
@@ -13,12 +13,31 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
-from pokerkit import Automation, Mode, NoLimitTexasHoldem, PotLimitOmahaHoldem
+from pokerkit import (
+    Automation,
+    Mode,
+    NoLimitTexasHoldem,
+    OmahaHoldemHand,
+    PotLimitOmahaHoldem,
+)
 
-app = FastAPI(title="PokerPro PokerKit Engine", version="0.1.0")
+app = FastAPI(title="PokerPro PokerKit Engine", version="0.2.0")
 _games: dict[str, dict[str, Any]] = {}
 _lock = threading.RLock()
 _API_KEY = os.getenv("POKERKIT_API_KEY", "")
+
+
+class OmahaFiveCardHand(OmahaHoldemHand):
+    """Omaha high hand using exactly two of five hole cards and three board cards."""
+
+    hole_card_count = 5
+
+
+class PotLimitOmahaFiveCardHoldem(PotLimitOmahaHoldem):
+    """PLO5 variant; the Omaha evaluator is also widened to five hole cards."""
+
+    hole_dealing_count = 5
+    hand_types = (OmahaFiveCardHand,)
 
 
 class CreateGame(BaseModel):
@@ -31,42 +50,65 @@ class CreateGame(BaseModel):
 
 
 class PlayerAction(BaseModel):
-    player_id: str
+    player_id: str = Field(min_length=1, max_length=100)
     action: str = Field(pattern="^(fold|check|call|raise|allin)$")
+    # PokerKit's raise_to is the player's total contribution on this street,
+    # not the incremental amount shown by PokerPro's raise input.
     raise_to: int | None = Field(default=None, ge=1)
 
 
 def _authorize(key: str | None) -> None:
-    if _API_KEY and not secrets.compare_digest(key or "", _API_KEY):
+    if not _API_KEY:
+        raise HTTPException(status_code=503, detail="POKERKIT_API_KEY is not configured on the engine")
+    if not secrets.compare_digest(key or "", _API_KEY):
         raise HTTPException(status_code=401, detail="Invalid engine API key")
+
+
+def _cards(cards: Any) -> list[str]:
+    return [str(card) for card in (cards or [])]
 
 
 def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     state = game["state"]
-    def safe(name: str, default: Any = None) -> Any:
-        value = getattr(state, name, default)
-        try:
-            return [str(x) for x in value] if value is not None else default
-        except TypeError:
-            return value
+    street = state.street
+    actor = state.actor_index
+    boards = getattr(state, "board_cards", [[]])
     return {
         "game_id": game["id"],
         "table_id": game["table_id"],
         "variant": game["variant"],
-        "player_ids": game["player_ids"],
+        "player_ids": list(game["player_ids"]),
         "stacks": [int(x) for x in state.stacks],
-        "pot": int(getattr(state, "pot", 0) or 0),
-        "board": safe("board_cards", []),
-        "street": str(getattr(state, "street", "unknown")),
-        "actor_index": getattr(state, "actor_index", None),
-        "status": bool(getattr(state, "status", True)),
+        "bets": [int(x) for x in state.bets],
+        "holes": [_cards(cards) for cards in state.hole_cards],
+        "boards": [_cards(board) for board in boards],
+        "board": _cards(boards[0]) if boards else [],
+        "pot": int(state.total_pot_amount),
+        "side_pots": [int(x) for x in state.pot_amounts],
+        "actor_index": actor,
+        "statuses": [bool(x) for x in state.statuses],
+        "street": street.name.lower() if street is not None else None,
+        "status": bool(state.status),
+        "min_raise_to": getattr(state, "min_completion_betting_or_raising_to_amount", None),
+        "max_raise_to": getattr(state, "max_completion_betting_or_raising_to_amount", None),
+        "payoffs": [int(x) for x in getattr(state, "payoffs", [])],
         "engine": "PokerKit 0.7.9",
     }
 
 
+def _game_class(variant: str):
+    if variant == "TEXAS":
+        return NoLimitTexasHoldem
+    if variant == "PLO4":
+        return PotLimitOmahaHoldem
+    if variant == "PLO5":
+        return PotLimitOmahaFiveCardHoldem
+    raise HTTPException(status_code=400, detail="Unsupported poker variant")
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "service": "pokerkit-engine", "version": "0.1.0"}
+    return {"ok": True, "service": "pokerkit-engine", "version": "0.2.0"}
 
 
 @app.get("/capabilities")
@@ -74,11 +116,23 @@ def capabilities() -> dict[str, Any]:
     return {
         "engine": "PokerKit 0.7.9",
         "variants": {
-            "TEXAS": {"class": "NoLimitTexasHoldem", "hole_cards": 2, "status": "supported"},
-            "PLO4": {"class": "PotLimitOmahaHoldem", "hole_cards": 4, "status": "supported"},
-            "PLO5": {"class": "custom five-card Omaha variant", "hole_cards": 5, "status": "requires validation"},
+            "TEXAS": {"class": "NoLimitTexasHoldem", "hole_cards": 2, "betting": "no-limit"},
+            "PLO4": {"class": "PotLimitOmahaHoldem", "hole_cards": 4, "betting": "pot-limit"},
+            "PLO5": {
+                "class": "PotLimitOmahaFiveCardHoldem",
+                "hole_cards": 5,
+                "betting": "pot-limit",
+                "status": "experimental; must pass PLO5-specific evaluation tests",
+            },
         },
+        "automatic_operations": [
+            "hole dealing",
+            "burn cards and board dealing",
+            "bet collection",
+            "showdown, hand killing and chip distribution",
+        ],
         "production_ready": False,
+        "persistence": "in-memory only",
     }
 
 
@@ -92,28 +146,23 @@ def create_game(body: CreateGame, x_engine_key: str | None = Header(default=None
     if body.big_blind <= body.small_blind:
         raise HTTPException(status_code=400, detail="Big blind must exceed small blind")
 
-    # PokerKit's documented Omaha mixin defaults to four hole cards. The
-    # five-card subclass is isolated here and must pass dedicated rule tests
-    # before PLO5 is enabled for real tables.
-    if body.variant == "PLO5":
-        class PotLimitOmahaFiveCardHoldem(PotLimitOmahaHoldem):
-            hole_dealing_count = 5
-        game_class = PotLimitOmahaFiveCardHoldem
-        hole_count = 5
-    elif body.variant == "PLO4":
-        game_class, hole_count = PotLimitOmahaHoldem, 4
-    else:
-        game_class, hole_count = NoLimitTexasHoldem, 2
-
+    # PokerKit automates mechanical steps after each player action. This makes
+    # its state machine responsible for hole dealing, street transitions,
+    # burns, showdown and chip distribution rather than a parallel Node engine.
     automations = (
         Automation.ANTE_POSTING,
         Automation.BET_COLLECTION,
         Automation.BLIND_OR_STRADDLE_POSTING,
+        Automation.CARD_BURNING,
+        Automation.HOLE_DEALING,
+        Automation.BOARD_DEALING,
         Automation.HOLE_CARDS_SHOWING_OR_MUCKING,
         Automation.HAND_KILLING,
         Automation.CHIPS_PUSHING,
         Automation.CHIPS_PULLING,
     )
+    game_class = _game_class(body.variant)
+
     with _lock:
         if body.table_id in _games:
             raise HTTPException(status_code=409, detail="A PokerKit game already exists for this table")
@@ -127,13 +176,12 @@ def create_game(body: CreateGame, x_engine_key: str | None = Header(default=None
             len(body.player_ids),
             mode=Mode.CASH_GAME,
         )
-        for _ in body.player_ids:
-            state.deal_hole("??" * hole_count)
         game = {
             "id": secrets.token_urlsafe(18),
             "table_id": body.table_id,
             "variant": body.variant,
-            "player_ids": body.player_ids,
+            "player_ids": list(body.player_ids),
+            "starting_stacks": list(body.stacks),
             "state": state,
         }
         _games[body.table_id] = game
@@ -151,12 +199,16 @@ def player_action(
         game = _games.get(table_id)
         if not game:
             raise HTTPException(status_code=404, detail="PokerKit game not found")
+        if not game["state"].status:
+            raise HTTPException(status_code=409, detail="This PokerKit hand is already complete")
         if body.player_id not in game["player_ids"]:
             raise HTTPException(status_code=403, detail="Player is not seated at this table")
+
         state = game["state"]
-        expected_index = getattr(state, "actor_index", None)
-        if expected_index is not None and game["player_ids"][expected_index] != body.player_id:
+        expected_index = state.actor_index
+        if expected_index is None or game["player_ids"][expected_index] != body.player_id:
             raise HTTPException(status_code=409, detail="It is not this player's turn")
+
         try:
             if body.action == "fold":
                 state.fold()
@@ -167,9 +219,24 @@ def player_action(
                     raise HTTPException(status_code=400, detail="raise_to is required")
                 state.complete_bet_or_raise_to(body.raise_to)
             elif body.action == "allin":
-                state.complete_bet_or_raise_to()
+                # In pot-limit Omaha, an all-in raise above the pot limit is
+                # illegal. A short all-in call is still handled by check_or_call.
+                player_stack = int(state.stacks[expected_index])
+                call_amount = max(0, max(state.bets) - int(state.bets[expected_index]))
+                max_raise_to = state.max_completion_betting_or_raising_to_amount
+                if player_stack <= call_amount or max_raise_to is None:
+                    state.check_or_call()
+                else:
+                    all_in_to = int(state.bets[expected_index]) + player_stack
+                    if all_in_to > int(max_raise_to):
+                        raise HTTPException(
+                            status_code=422,
+                            detail="That all-in exceeds the pot limit. Use a pot-sized raise instead.",
+                        )
+                    state.complete_bet_or_raise_to(all_in_to)
         except HTTPException:
             raise
         except Exception as exc:
             raise HTTPException(status_code=422, detail=f"PokerKit rejected action: {exc}") from exc
+
         return _snapshot(game)
