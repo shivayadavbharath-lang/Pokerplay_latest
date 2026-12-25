@@ -2,6 +2,8 @@ import os
 import pickle
 import unittest
 
+from fastapi import HTTPException
+
 os.environ["POKERKIT_API_KEY"] = "test-engine-key"
 
 import main
@@ -92,6 +94,23 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(result["gross_pot"], 25)
         self.assertEqual(result["rake_total"], 1)
         self.assertEqual(sum(result["stacks"]), 1999)
+
+    def test_plo4_and_plo5_reject_all_in_above_pot_limit(self):
+        for variant in ("PLO4", "PLO5"):
+            with self.subTest(variant=variant):
+                table_id = f"over-pot-{variant}"
+                self.create(variant, table_id)
+                game = main._games[table_id]
+                actor = game["state"].actor_index
+                player_id = game["player_ids"][actor]
+                with self.assertRaises(HTTPException) as raised:
+                    main.player_action(
+                        table_id,
+                        main.PlayerAction(player_id=player_id, action="allin"),
+                        x_engine_key="test-engine-key",
+                    )
+                self.assertEqual(raised.exception.status_code, 422)
+                self.assertEqual(game["state"].actor_index, actor)
 
     def test_side_pots_are_split_and_raked_independently(self):
         table_id = "side-pot-table"
