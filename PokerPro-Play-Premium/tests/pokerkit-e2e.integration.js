@@ -125,12 +125,12 @@ function createNodeSandbox() {
   return dir;
 }
 
-async function playVariant(baseUrl, ownerToken, variant, index, restartEngine) {
+async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, restartNode) {
   const ownerPhone = MASTER_PHONE;
   const playerPhone = '+1555000000' + (index + 2);
   const playerToken = await authenticate(baseUrl, playerPhone, 'player');
-  const ownerSocket = await connectSocket(baseUrl, ownerToken);
-  const playerSocket = await connectSocket(baseUrl, playerToken);
+  let ownerSocket = await connectSocket(baseUrl, ownerToken);
+  let playerSocket = await connectSocket(baseUrl, playerToken);
   const errors = [];
   ownerSocket.on('app:error', error => errors.push(String(error)));
   playerSocket.on('app:error', error => errors.push(String(error)));
@@ -185,6 +185,21 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine) {
 
       if (restartEngine && actions === 1) {
         await restartEngine();
+        if (index === 0 && restartNode) {
+          const resumed = await restartNode({
+            ownerSocket,
+            playerSocket,
+            ownerToken,
+            playerToken,
+            ownerSession,
+            playerSession,
+          });
+          ownerSocket = resumed.ownerSocket;
+          playerSocket = resumed.playerSocket;
+          state = resumed.state;
+          ownerSocket.on('app:error', error => errors.push(String(error)));
+          playerSocket.on('app:error', error => errors.push(String(error)));
+        }
       }
     }
 
@@ -254,9 +269,43 @@ test('PokerKit drives live Socket.IO hands for Texas, PLO4 and PLO5 and survives
     await waitForJson(engineUrl + '/health', data => data.ok && data.persistence === 'postgres', engine);
     restartCount += 1;
   };
+  const restartNode = async context => {
+    await new Promise(resolve => {
+      nodeServer.once('exit', resolve);
+      nodeServer.kill('SIGKILL');
+    });
+    nodeServer = spawn('node', ['server.js'], {
+      cwd: sandbox,
+      env: {
+        ...process.env,
+        PORT: String(nodePort),
+        NODE_ENV: 'test',
+        MASTER_OWNER_PHONE: MASTER_PHONE,
+        POKERKIT_ENGINE_URL: engineUrl,
+        POKERKIT_API_KEY: API_KEY,
+        POKERKIT_ENABLED: 'true',
+      },
+      stdio: 'ignore',
+    });
+    await waitForJson(
+      nodeUrl + '/api/engine/status',
+      data => data.connected && data.enabled && data.apiKeyConfigured,
+      nodeServer,
+    );
+    const ownerSocket = await connectSocket(nodeUrl, context.ownerToken);
+    const playerSocket = await connectSocket(nodeUrl, context.playerToken);
+    const ownerSessionPromise = waitForEvent(ownerSocket, 'session:token', data => data.role === 'owner');
+    const ownerStatePromise = waitForEvent(ownerSocket, 'table:state', state => state.code === context.ownerSession.code);
+    ownerSocket.emit('session:resume', { code: context.ownerSession.code, token: context.ownerSession.token });
+    await ownerSessionPromise;
+    const playerSessionPromise = waitForEvent(playerSocket, 'session:token', data => data.role === 'player');
+    playerSocket.emit('session:resume', { code: context.playerSession.code, token: context.playerSession.token });
+    await playerSessionPromise;
+    return { ownerSocket, playerSocket, state: await ownerStatePromise };
+  };
 
   for (const [index, variant] of ['TEXAS', 'PLO4', 'PLO5'].entries()) {
-    await playVariant(nodeUrl, ownerToken, variant, index, restartEngine);
+    await playVariant(nodeUrl, ownerToken, variant, index, restartEngine, restartNode);
   }
   assert.equal(restartCount, 3, 'engine should have been restarted during each live hand');
 });
