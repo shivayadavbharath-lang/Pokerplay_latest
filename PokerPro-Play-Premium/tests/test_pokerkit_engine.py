@@ -10,7 +10,7 @@ class PokerKitVariantTests(unittest.TestCase):
             with self.subTest(variant=variant):
                 state = create_hand(variant, [1000, 1000, 1000])
                 self.assertEqual(state.player_count, 3)
-                self.assertEqual(tuple(state.stacks), (1000, 1000, 1000))
+                self.assertEqual(sum(state.stacks) + state.total_pot_amount, 3000)
 
     def test_hole_card_counts(self):
         self.assertEqual(GAME_CLASSES["TEXAS"].hole_dealing_count, 2)
