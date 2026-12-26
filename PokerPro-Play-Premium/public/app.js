@@ -44,21 +44,22 @@ $('betAmount').addEventListener('input',()=>{selectedPotPercent=null;updateBetti
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>socket.emit('action',{type:b.dataset.action,amount:$('betAmount').value}));
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cardHTML(c){
- if(!c)return '';
+ if(c==null||c==='')return '';
  const raw=String(c).trim();
- const compact=raw.replace(/\\s+/g,'');
- let match=compact.match(/^(10|[2-9]|[AKQJ])([shdc])$/i);
- if(!match){
-  const words=raw.toLowerCase().match(/^(ace|king|queen|jack|ten|nine|eight|seven|six|five|four|three|two|[2-9]|10)\\s+of\\s+(spades?|hearts?|diamonds?|clubs?)$/);
-  if(words){
-   const rankMap={ace:'A',king:'K',queen:'Q',jack:'J',ten:'10',nine:'9',eight:'8',seven:'7',six:'6',five:'5',four:'4',three:'3',two:'2'};
-   const suitMap={spade:'s',spades:'s',heart:'h',hearts:'h',diamond:'d',diamonds:'d',club:'c',clubs:'c'};
-   match=[raw,rankMap[words[1]]||words[1],suitMap[words[2]]||suitMap[words[2].replace(/s$/,'')]];
-  }
+ const compact=raw.replace(/\s+/g,'').replace(/[♠♥♦♣]/g,s=>({ '♠':'s','♥':'h','♦':'d','♣':'c' })[s]);
+ const direct=compact.match(/^(10|[2-9]|[AKQJ])([shdc])$/i);
+ if(direct){
+  const rank=direct[1].toUpperCase(),suit=direct[2].toLowerCase(),red=suit==='h'||suit==='d',sym={s:'♠',h:'♥',d:'♦',c:'♣'}[suit];
+  return `<div class="playing-card ${red?'red':''}">${rank}${sym}</div>`;
  }
- if(!match)return '<div class="playing-card invalid-card">?</div>';
- const rank=match[1].toUpperCase(),suit=match[2].toLowerCase(),red=suit==='h'||suit==='d',sym={s:'♠',h:'♥',d:'♦',c:'♣'}[suit];
- return `<div class="playing-card ${red?'red':''}">${rank}${sym}</div>`;
+ const words=raw.toLowerCase().match(/^(ace|king|queen|jack|ten|nine|eight|seven|six|five|four|three|two|[2-9]|10)\s+of\s+(spades?|hearts?|diamonds?|clubs?)$/);
+ if(words){
+  const rankMap={ace:'A',king:'K',queen:'Q',jack:'J',ten:'10',nine:'9',eight:'8',seven:'7',six:'6',five:'5',four:'4',three:'3',two:'2'};
+  const suitMap={spades:'s',hearts:'h',diamonds:'d',clubs:'c'};
+  const rank=rankMap[words[1]]||words[1],suit=suitMap[words[2]];
+  if(suit){const red=suit==='h'||suit==='d',sym={s:'♠',h:'♥',d:'♦',c:'♣'}[suit];return `<div class="playing-card ${red?'red':''}">${rank}${sym}</div>`;}
+ }
+ return '<div class="playing-card invalid-card">?</div>';
 }
 function render(){if(!state)return;$('authScreen').classList.add('hidden');$('tableScreen').classList.remove('hidden');$('tableName').textContent=state.name;$('tableCode').textContent='INVITE CODE: '+state.code;$('pot').textContent=Number(state.pot||0).toLocaleString('en-IN');$('variantLabel').textContent=state.variant+(state.gameMode==='MIXED'?' · MIXED':'');$('tableMessage').textContent=state.message;const formatLabel=state.variant==='PLO4'||state.variant==='PLO5'?'POT-LIMIT OMAHA':'NO-LIMIT TEXAS HOLD’EM';$('gameFormatLabel').textContent=formatLabel;$('community').innerHTML=state.community.map(cardHTML).join('');let me=state.players.find(p=>p.id===myId);$('myCards').innerHTML=(me?.cards||[]).map(cardHTML).join('')||'<span class="fine-print">Your cards appear when the hand starts.</span>';
  const owner=state.ownerId===myId;document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!owner));$('ownerQueue').classList.toggle('hidden',!owner);const ownerSeated=state.players.some(p=>p.id===myId);$('unseatOwner').classList.toggle('hidden',!owner||!ownerSeated);$('closeTable').classList.toggle('hidden',!owner);$('ownerMonitorLabel').classList.toggle('hidden',!owner||ownerSeated);
@@ -68,5 +69,5 @@ function render(){if(!state)return;$('authScreen').classList.add('hidden');$('ta
  $('turnLabel').textContent=state.turnId===myId?'YOUR TURN':state.turnId?'Waiting for other player':state.phase==='showdown'?'Hand complete':state.waiting?'Waiting for owner to seat you':`Waiting · ${state.players.length} players`;
  $('dealerStatus').textContent=(state.players.find(p=>p.id===state.dealerId)?.name||'Dealer')+' · dealer button';updateNextHandTimer();$('showRake').style.display=owner?'inline-block':'none';const chipManager=$('chipManager');chipManager.classList.toggle('hidden',!owner);const chipSelect=$('chipPlayer');const selected=chipSelect.value;chipSelect.innerHTML=state.players.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.chips.toLocaleString()} chips</option>`).join('');if(state.players.some(p=>p.id===selected))chipSelect.value=selected;const canManage=owner&&['waiting','showdown'].includes(state.phase);$('addChips').disabled=!canManage||!state.players.length;$('chipPlayer').disabled=!canManage;$('chipAmount').disabled=!canManage;document.querySelectorAll('[data-action]').forEach(b=>b.disabled=state.turnId!==myId);updateBettingControls();}
 
-function updateNextHandTimer(){const timer=$('nextHandTimer');if(!timer||!state)return;const funded=state.players.filter(p=>p.chips>0).length;if(state.nextHandAt&&state.phase==='showdown'){timer.textContent=`NEXT HAND STARTS IN ${Math.max(0,Math.ceil((state.nextHandAt-Date.now())/1000))}…`;timer.classList.remove('waiting')}else if(['preflop','flop','turn','river'].includes(state.phase)){timer.textContent='HAND IN PROGRESS';timer.classList.remove('waiting')}else{timer.textContent=funded<2?'WAITING FOR 2 FUNDED PLAYERS':'READY · STARTING AUTOMATICALLY';timer.classList.toggle('waiting',funded<2)}}
+function updateNextHandTimer(){const timer=$('nextHandTimer');if(!timer||!state)return;const funded=state.players.filter(p=>p.chips>0).length;if(state.nextHandAt&&state.phase==='showdown'){timer.textContent=`NEXT HAND STARTS IN ${Math.max(0,Math.ceil((state.nextHandAt-Date.now())/1000))}…`;timer.classList.remove('waiting')}else if(['preflop','flop','turn','river'].includes(state.phase)){timer.textContent='';timer.classList.add('hidden')}else{timer.classList.remove('hidden');timer.textContent=funded<2?'WAITING FOR 2 FUNDED PLAYERS':'READY · STARTING AUTOMATICALLY';timer.classList.toggle('waiting',funded<2)}}
 setInterval(updateNextHandTimer,250);
