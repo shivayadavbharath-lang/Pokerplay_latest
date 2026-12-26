@@ -261,3 +261,14 @@ body.player-table-mode .landscape-prompt{position:fixed;inset:0;z-index:1100;bac
  body.player-table-mode .pot-preset{padding:5px 2px;font-size:9px}
  body.player-table-mode .bet-entry label{margin:4px 0}
 }
+
+/* Full-width PokerKit action bar below the table */
+.table-screen{max-width:none;width:100%;margin:0 auto}
+.bottom-panel{display:grid;grid-template-columns:1fr;gap:14px;width:100%;margin:16px 0 0;padding:18px}
+.my-hand{border-right:0;border-bottom:1px solid #ffffff18;padding:0 0 12px}
+.controls{width:100%;min-width:0}
+.action-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;width:100%}
+.action-button{width:100%;min-height:48px;padding:13px 10px;font-size:12px}
+.bet-sizing{width:100%}
+@media(max-width:700px){.table-screen{width:100%;padding-top:10px}.bottom-panel{width:100%;padding:12px;margin-top:10px}.action-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.action-button{min-height:46px;padding:11px 5px;font-size:10px}}
+.player-table-mode .table-screen{max-width:none;width:100%}
