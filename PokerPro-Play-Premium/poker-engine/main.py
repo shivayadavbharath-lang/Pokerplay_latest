@@ -176,8 +176,9 @@ def _cards(cards: Any) -> list[str]:
         # only and does not inspect or change PokerKit game state.
         if raw.endswith(")") and "(" in raw:
             candidate = raw.rsplit("(", 1)[1][:-1].strip().replace(" ", "")
-            if len(candidate) in (2, 3) and candidate[-1:].lower() in suits and candidate[:-1].upper() in set(ranks.values()):
-                result.append(ranks.get(candidate[:-1].lower(), candidate[:-1].upper()) + candidate[-1].lower())
+            rank_token = candidate[:-1].lower()
+            if len(candidate) in (2, 3) and candidate[-1:].lower() in suits and rank_token in ranks:
+                result.append(ranks[rank_token] + candidate[-1].lower())
                 continue
         parts = raw.lower().split(" of ")
         if len(parts) != 2 or parts[0].strip() not in ranks or parts[1].strip() not in suits:
