@@ -1,4 +1,4 @@
-const DEFAULT_TIMEOUT_MS=3000;
+const DEFAULT_TIMEOUT_MS=15000;
 function engineUrl(){return String(process.env.POKERKIT_ENGINE_URL||'').replace(/\/+$/,'')}
 async function request(path,options={}){
   const base=engineUrl();
