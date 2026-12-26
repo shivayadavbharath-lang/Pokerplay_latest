@@ -8,7 +8,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test tests/*.test.js",
-    "check": "node --check server.js && node --check public/app.js"
+    "check": "node --check server.js && node --check pokerkit-client.js && node --check public/app.js",
+    "test:integration": "node --test tests/pokerkit-e2e.integration.js"
   },
   "engines": {
     "node": ">=18"
@@ -16,6 +17,7 @@
   "dependencies": {
     "express": "^4.21.2",
     "pokersolver": "^2.1.4",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
   }
 }
