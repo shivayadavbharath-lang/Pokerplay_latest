@@ -144,7 +144,38 @@ def _make_game(body: CreateGame) -> dict[str, Any]:
 
 
 def _cards(cards: Any) -> list[str]:
-    return [str(card) for card in (cards or [])]
+    """Serialize PokerKit's human-readable Card values as rank+suit codes.
+
+    The browser and hand evaluator use compact codes (e.g. 9h, 10s).
+    PokerKit's str(Card) is descriptive (e.g. 'Nine of Hearts'); returning
+    that text caused the UI to split words as if they were card codes.
+    """
+    ranks = {
+        "ace": "A", "king": "K", "queen": "Q", "jack": "J",
+        "ten": "10", "10": "10", "nine": "9", "9": "9",
+        "eight": "8", "8": "8", "seven": "7", "7": "7",
+        "six": "6", "6": "6", "five": "5", "5": "5",
+        "four": "4", "4": "4", "three": "3", "3": "3",
+        "two": "2", "2": "2",
+    }
+    suits = {
+        "spades": "s", "spade": "s", "s": "s",
+        "hearts": "h", "heart": "h", "h": "h",
+        "diamonds": "d", "diamond": "d", "d": "d",
+        "clubs": "c", "club": "c", "c": "c",
+    }
+    result: list[str] = []
+    for card in cards or []:
+        raw = str(card).strip()
+        compact = raw.replace(" ", "")
+        if len(compact) in (2, 3) and compact[-1:].lower() in suits and compact[:-1].upper() in set(ranks.values()):
+            result.append(compact[:-1].upper() + compact[-1].lower())
+            continue
+        parts = raw.lower().split(" of ")
+        if len(parts) != 2 or parts[0].strip() not in ranks or parts[1].strip() not in suits:
+            raise ValueError(f"Unrecognised PokerKit card representation: {raw!r}")
+        result.append(ranks[parts[0].strip()] + suits[parts[1].strip()])
+    return result
 
 
 def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
