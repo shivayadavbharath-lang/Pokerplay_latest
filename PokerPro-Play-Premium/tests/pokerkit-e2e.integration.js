@@ -174,10 +174,16 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
       );
       const actorPlayer = state.players.find(player => player.id === state.turnId);
       assert.ok(actorPlayer, 'current actor must exist in the table state');
-      const actionType = Number(actorPlayer.bet) < Number(state.currentBet) ? 'call' : 'check';
-      actor.emit('action', { type: actionType });
+      assert.ok(Array.isArray(state.legalActions), 'PokerKit legal actions must be present in table state');
+      const action = state.legalActions.find(item => item.type === 'check' || item.type === 'call');
+      assert.ok(action, 'PokerKit must expose check or call for the current actor');
+      assert.equal(actorPlayer.folded, false, 'checking/calling player must not be folded');
+      actor.emit('action', { type: action.type });
       try {
         state = await nextStatePromise;
+        assert.ok(state.players.some(player => player.id === ownerSession.playerId), 'owner must remain seated after check/call');
+        assert.ok(state.players.some(player => player.id === playerSession.playerId), 'player must remain seated after check/call');
+        assert.ok(state.players.every(player => !player.folded), 'check/call must not fold a player');
       } catch (error) {
         throw new Error(error.message + '; socketErrors=' + errors.join(' | ') + '; lastState=' + JSON.stringify(state));
       }
