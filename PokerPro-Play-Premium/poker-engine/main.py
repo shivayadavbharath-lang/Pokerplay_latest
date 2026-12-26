@@ -152,7 +152,7 @@ def _cards(cards: Any) -> list[str]:
     """
     ranks = {
         "ace": "A", "king": "K", "queen": "Q", "jack": "J",
-        "ten": "10", "10": "10", "nine": "9", "9": "9",
+        "ten": "10", "t": "10", "10": "10", "nine": "9", "9": "9",
         "eight": "8", "8": "8", "seven": "7", "7": "7",
         "six": "6", "6": "6", "five": "5", "5": "5",
         "four": "4", "4": "4", "three": "3", "3": "3",
@@ -168,8 +168,8 @@ def _cards(cards: Any) -> list[str]:
     for card in cards or []:
         raw = str(card).strip()
         compact = raw.replace(" ", "")
-        if len(compact) in (2, 3) and compact[-1:].lower() in suits and compact[:-1].upper() in set(ranks.values()):
-            result.append(compact[:-1].upper() + compact[-1].lower())
+        if len(compact) in (2, 3) and compact[-1:].lower() in suits and (compact[:-1].upper() in set(ranks.values()) or compact[:-1].upper() == "T"):
+            result.append(ranks.get(compact[:-1].lower(), compact[:-1].upper()) + compact[-1].lower())
             continue
         # PokerKit 0.7.9 may stringify cards as "EIGHT OF HEARTS (8h)".
         # Prefer the compact canonical code in parentheses; this is serialization
@@ -177,7 +177,7 @@ def _cards(cards: Any) -> list[str]:
         if raw.endswith(")") and "(" in raw:
             candidate = raw.rsplit("(", 1)[1][:-1].strip().replace(" ", "")
             if len(candidate) in (2, 3) and candidate[-1:].lower() in suits and candidate[:-1].upper() in set(ranks.values()):
-                result.append(candidate[:-1].upper() + candidate[-1].lower())
+                result.append(ranks.get(candidate[:-1].lower(), candidate[:-1].upper()) + candidate[-1].lower())
                 continue
         parts = raw.lower().split(" of ")
         if len(parts) != 2 or parts[0].strip() not in ranks or parts[1].strip() not in suits:
