@@ -38,10 +38,35 @@ socket.on('table:closed:report',d=>{localStorage.removeItem(SESSION_KEY);$('rake
 socket.on('table:closed',()=>{localStorage.removeItem(SESSION_KEY);toast('The owner closed this table. Session expired.');setTimeout(()=>location.reload(),1800)});
 let selectedPotPercent=null;
 function applyPotPreset(percent){selectedPotPercent=percent;updateBettingControls()}
-function updateBettingControls(){const pot=Number(state?.pot||0),minRaise=Number(state?.minRaise||1);$('potSizeLabel').textContent='POT · '+pot.toLocaleString('en-IN')+' CHIPS';document.querySelectorAll('[data-pot-pct]').forEach(b=>{const pct=Number(b.dataset.potPct),raw=Math.floor(pot*pct/100),amount=Math.max(minRaise,raw);b.classList.toggle('active',selectedPotPercent===pct);b.disabled=!state||state.turnId!==myId;b.title=pct+'% of current pot';if(selectedPotPercent===pct){$('betAmount').value=amount;$('betAmountHint').textContent=pct===100?'Pot-sized bet · '+amount.toLocaleString('en-IN')+' chips':pct+'% of pot · '+amount.toLocaleString('en-IN')+' chips'+(raw<minRaise?' (minimum raise applied)':'')}});if(selectedPotPercent===null){const custom=Math.max(0,Number($('betAmount').value)||0);$('betAmountHint').textContent='Custom bet / raise · '+custom.toLocaleString('en-IN')+' chips · minimum raise '+minRaise.toLocaleString('en-IN')+' chips'}$('betAmount').disabled=!state||state.turnId!==myId}
+function currentRaiseAction(){return (state?.legalActions||[]).find(a=>a.type==='bet'||a.type==='raise')||null}
+function renderPokerKitActions(){
+ const row=$('actionRow');if(!row)return;
+ const actions=state?.turnId===myId?(state.legalActions||[]):[];
+ row.innerHTML=actions.map(a=>'<button data-action="'+a.type+'" class="action-button '+(a.type==='fold'?'fold':a.type==='allin'?'allin':a.type==='bet'||a.type==='raise'?'gold':'')+'">'+a.type.toUpperCase()+'</button>').join('');
+ row.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>{
+  const type=button.dataset.action;
+  socket.emit('action',type==='bet'||type==='raise'?{type,raiseTo:Number($('betAmount').value)}:{type});
+ }));
+ const sizing=$('betSizing');if(sizing)sizing.classList.toggle('hidden',!actions.some(a=>a.type==='bet'||a.type==='raise'));
+}
+function updateBettingControls(){
+ const pot=Number(state?.pot||0),raise=currentRaiseAction(),min=Number(raise?.min_raise_to||0),max=Number(raise?.max_raise_to||0),turn=state?.turnId===myId;
+ $('potSizeLabel').textContent='POT · '+pot.toLocaleString('en-IN')+' CHIPS';
+ $('betAmount').min=min||1;$('betAmount').max=max||'';
+ $('betAmount').disabled=!turn||!raise;
+ if(raise){
+  const current=Number($('betAmount').value)||min;
+  if(current<min||current>max)$('betAmount').value=min;
+  $('betAmountHint').textContent='PokerKit limits · raise to '+min.toLocaleString('en-IN')+'–'+max.toLocaleString('en-IN')+' chips';
+ }else $('betAmountHint').textContent='Bet sizing appears when PokerKit allows a bet or raise.';
+ document.querySelectorAll('[data-pot-pct]').forEach(button=>{
+  const pct=Number(button.dataset.potPct),target=Math.min(max,Math.max(min,Number(state?.currentBet||0)+Math.floor(pot*pct/100)));
+  button.disabled=!turn||!raise;button.classList.toggle('active',selectedPotPercent===pct);
+  if(selectedPotPercent===pct&&raise)$('betAmount').value=target;
+ });
+}
 document.querySelectorAll('[data-pot-pct]').forEach(b=>b.addEventListener('click',()=>applyPotPreset(Number(b.dataset.potPct))));
 $('betAmount').addEventListener('input',()=>{selectedPotPercent=null;updateBettingControls()});
-document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>socket.emit('action',{type:b.dataset.action,amount:$('betAmount').value}));
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cardHTML(c){
  if(c==null||c==='')return '';
@@ -67,7 +92,7 @@ function render(){if(!state)return;document.body.classList.toggle('player-table-
  const sorted=state.players.slice().sort((a,b)=>a.seat-b.seat);
  $('seats').innerHTML=Array.from({length:10},(_,i)=>{if(sorted.some(p=>p.seat===i)){return ''}const [x,y]=pos[i];return '<div class="seat empty-seat" style="left:'+x+'%;top:'+y+'%"><div class="seat-info"><div class="avatar">+</div><div class="player-name">OPEN SEAT</div><div class="stack">SEAT '+(i+1)+'</div></div></div>'}).join('')+sorted.map(p=>{const [x,y]=pos[p.seat]||[50,50];const isMe=p.id===myId;const showActual=owner&&!isMe&&p.cards?.length;const hiddenCardCount=state.variant==='PLO4'?4:state.variant==='PLO5'?5:2;const cards=isMe?(p.cards||[]).map(cardHTML).join(''):(!isMe&&state.phase!=='waiting'&&!p.folded&&p.status!=='sittingOut'?Array.from({length:hiddenCardCount},()=>'<span class="mini-card-back"></span>').join(''):'');const bet=Number(p.bet||0);const status=p.folded?'FOLDED':p.allIn?'ALL-IN':p.status==='sittingOut'?'SITTING OUT':p.id===state.turnId?'YOUR TURN':'';return '<div class="seat '+(isMe?'me ':'')+(p.id===state.turnId?'acting ':'')+(p.folded?'folded ':'')+'" style="left:'+x+'%;top:'+y+'%">'+(p.isDealer?'<span class="dealer-button">D</span>':'')+'<div class="seat-cards">'+cards+'</div><div class="seat-info"><div class="avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</div><div class="player-name">'+esc(p.name)+'</div><div class="stack">'+Number(p.chips||0).toLocaleString('en-IN')+'</div>'+(bet>0?'<div class="player-bet">BET · '+bet.toLocaleString('en-IN')+'</div>':'')+(status?'<div class="seat-status">'+status+'</div>':'')+'</div></div>'}).join('');
  $('turnLabel').textContent=state.turnId===myId?'YOUR TURN':state.turnId?'Waiting for other player':state.phase==='showdown'?'Hand complete':state.waiting?'Waiting for owner to seat you':`Waiting · ${state.players.length} players`;
- $('dealerStatus').textContent=(state.players.find(p=>p.id===state.dealerId)?.name||'Dealer')+' · dealer button';updateNextHandTimer();$('showRake').style.display=owner?'inline-block':'none';const chipManager=$('chipManager');chipManager.classList.toggle('hidden',!owner);const chipSelect=$('chipPlayer');const selected=chipSelect.value;chipSelect.innerHTML=state.players.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.chips.toLocaleString()} chips</option>`).join('');if(state.players.some(p=>p.id===selected))chipSelect.value=selected;const canManage=owner&&['waiting','showdown'].includes(state.phase);$('addChips').disabled=!canManage||!state.players.length;$('chipPlayer').disabled=!canManage;$('chipAmount').disabled=!canManage;document.querySelectorAll('[data-action]').forEach(b=>b.disabled=state.turnId!==myId);updateBettingControls();}
+ $('dealerStatus').textContent=(state.players.find(p=>p.id===state.dealerId)?.name||'Dealer')+' · dealer button';updateNextHandTimer();$('showRake').style.display=owner?'inline-block':'none';const chipManager=$('chipManager');chipManager.classList.toggle('hidden',!owner);const chipSelect=$('chipPlayer');const selected=chipSelect.value;chipSelect.innerHTML=state.players.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.chips.toLocaleString()} chips</option>`).join('');if(state.players.some(p=>p.id===selected))chipSelect.value=selected;const canManage=owner&&['waiting','showdown'].includes(state.phase);$('addChips').disabled=!canManage||!state.players.length;$('chipPlayer').disabled=!canManage;$('chipAmount').disabled=!canManage;renderPokerKitActions();updateBettingControls();}
 
 function updateNextHandTimer(){const timer=$('nextHandTimer');if(!timer||!state)return;const funded=state.players.filter(p=>p.chips>0).length;if(state.nextHandAt&&state.phase==='showdown'){timer.textContent=`NEXT HAND STARTS IN ${Math.max(0,Math.ceil((state.nextHandAt-Date.now())/1000))}…`;timer.classList.remove('waiting')}else if(['preflop','flop','turn','river'].includes(state.phase)){timer.textContent='';timer.classList.add('hidden')}else{timer.classList.remove('hidden');timer.textContent=funded<2?'WAITING FOR 2 FUNDED PLAYERS':'READY · STARTING AUTOMATICALLY';timer.classList.toggle('waiting',funded<2)}}
 setInterval(updateNextHandTimer,250);
