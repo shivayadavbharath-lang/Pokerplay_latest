@@ -192,3 +192,35 @@ header{height:70px}
 .seat.empty-seat .avatar{background:transparent;border:1px dashed #d9b86c;color:#f2d99b;box-shadow:none}
 .seat.empty-seat .player-name{color:#d8c99f}
 .seat.empty-seat .stack{color:#b9aa82;font-size:9px}
+
+/* Immersive player table: landscape-first and edge-to-edge on phones. */
+@media(max-width:900px) and (orientation:landscape){
+ body.player-table-mode{overflow:hidden}
+ body.player-table-mode .app-shell{padding:0!important;max-width:none}
+ body.player-table-mode header,body.player-table-mode .hero,body.player-table-mode #authScreen{display:none!important}
+ body.player-table-mode #tableScreen{position:fixed;inset:0;z-index:1000;overflow:auto;background:#090d0b;padding:6px 8px 8px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.8fr);grid-template-rows:auto 1fr;gap:7px}
+ body.player-table-mode .table-top{grid-column:1/-1;margin:0;align-items:center}
+ body.player-table-mode .table-top h2{font-size:15px;margin:0}
+ body.player-table-mode .table-top .eyebrow,body.player-table-mode .table-top .code-pill{display:none}
+ body.player-table-mode .table-tools{gap:4px}
+ body.player-table-mode .table-tools .small-button{padding:6px 8px;font-size:9px}
+ body.player-table-mode .felt-wrap{grid-column:1;grid-row:2;padding:5px;border-radius:14px;min-height:0;height:100%}
+ body.player-table-mode .felt{height:100%;min-height:0;aspect-ratio:auto;border-width:5px;border-radius:50% / 43%}
+ body.player-table-mode .felt:before{inset:7px}
+ body.player-table-mode .bottom-panel{grid-column:2;grid-row:2;min-width:0;overflow:auto;padding:6px;gap:6px}
+ body.player-table-mode .my-hand .cards .playing-card{width:36px;height:51px}
+ body.player-table-mode .controls{gap:5px}
+ body.player-table-mode .action-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ body.player-table-mode .action-button{min-height:36px;padding:5px;font-size:9px}
+ body.player-table-mode .bet-sizing{padding:6px}
+ body.player-table-mode .pot-presets{gap:3px}
+ body.player-table-mode .pot-preset{padding:6px 2px;font-size:10px}
+ body.player-table-mode .landscape-prompt{display:none}
+}
+body.player-table-mode .landscape-prompt{position:fixed;inset:0;z-index:1100;background:#080c0bf2;display:grid;place-items:center;text-align:center;padding:24px}
+.landscape-prompt.hidden{display:none!important}
+.landscape-prompt>div{display:grid;gap:14px;max-width:300px}
+.landscape-prompt strong{color:#f0d99c;letter-spacing:2px}
+.landscape-prompt span{color:#d4d0c5;font-size:13px}
+.landscape-prompt button{padding:13px 18px;border-radius:8px;background:linear-gradient(135deg,#f0d99c,#b68b3d);border:0;color:#20190c;font-weight:800}
+@media(max-width:900px) and (orientation:portrait){body.player-table-mode .landscape-prompt{display:grid}}
