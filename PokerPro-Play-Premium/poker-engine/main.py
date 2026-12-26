@@ -57,7 +57,7 @@ class CreateGame(BaseModel):
 
 class PlayerAction(BaseModel):
     player_id: str = Field(min_length=1, max_length=100)
-    action: str = Field(pattern="^(fold|check|call|raise|allin)$")
+    action: str = Field(pattern="^(fold|check|call|bet|raise|allin)$")
     # PokerKit's raise_to is the player's total contribution on this street,
     # not the incremental amount shown by PokerPro's raise input.
     raise_to: int | None = Field(default=None, ge=1)
@@ -187,6 +187,30 @@ def _cards(cards: Any) -> list[str]:
     return result
 
 
+def _legal_actions(state: Any) -> list[dict[str, Any]]:
+    """Expose only operations PokerKit says the current actor may perform."""
+    if not state.status or state.actor_index is None:
+        return []
+    index = state.actor_index
+    actions: list[dict[str, Any]] = []
+    bets = [int(value) for value in state.bets]
+    stacks = [int(value) for value in state.stacks]
+    outstanding = max(0, max(bets, default=0) - bets[index])
+    if state.can_check_or_call():
+        actions.append({"type": "call" if outstanding else "check", "call_amount": outstanding})
+    if state.can_fold():
+        actions.append({"type": "fold"})
+    if state.can_complete_bet_or_raise_to():
+        minimum = getattr(state, "min_completion_betting_or_raising_to_amount", None)
+        maximum = getattr(state, "max_completion_betting_or_raising_to_amount", None)
+        if minimum is not None and maximum is not None and int(minimum) <= int(maximum):
+            actions.append({"type": "raise" if outstanding else "bet", "min_raise_to": int(minimum), "max_raise_to": int(maximum)})
+        all_in_to = bets[index] + stacks[index]
+        if stacks[index] > outstanding and state.can_complete_bet_or_raise_to(all_in_to):
+            actions.append({"type": "allin", "raise_to": all_in_to})
+    return actions
+
+
 def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     state = game["state"]
     street_index = state.street_index
@@ -224,6 +248,7 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "min_raise_to": getattr(state, "min_completion_betting_or_raising_to_amount", None),
         "max_raise_to": getattr(state, "max_completion_betting_or_raising_to_amount", None),
         "payoffs": [int(x) for x in getattr(state, "payoffs", [])],
+        "legal_actions": _legal_actions(state),
         "engine": "PokerKit 0.7.9",
     }
 
@@ -257,7 +282,7 @@ def _apply_player_action(game: dict[str, Any], body: PlayerAction) -> dict[str, 
             if body.action == "check" and outstanding:
                 raise HTTPException(status_code=422, detail="Cannot check while facing a bet")
             state.check_or_call()
-        elif body.action == "raise":
+        elif body.action in ("bet", "raise"):
             if body.raise_to is None:
                 raise HTTPException(status_code=400, detail="raise_to is required")
             state.complete_bet_or_raise_to(body.raise_to)
