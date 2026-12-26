@@ -151,8 +151,8 @@ def _cards(cards: Any) -> list[str]:
     that text caused the UI to split words as if they were card codes.
     """
     ranks = {
-        "ace": "A", "king": "K", "queen": "Q", "jack": "J",
-        "ten": "10", "t": "10", "10": "10", "nine": "9", "9": "9",
+        "ace": "A", "a": "A", "king": "K", "k": "K", "queen": "Q", "q": "Q",
+        "jack": "J", "j": "J", "ten": "10", "t": "10", "10": "10", "nine": "9", "9": "9",
         "eight": "8", "8": "8", "seven": "7", "7": "7",
         "six": "6", "6": "6", "five": "5", "5": "5",
         "four": "4", "4": "4", "three": "3", "3": "3",
