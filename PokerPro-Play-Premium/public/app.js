@@ -43,7 +43,23 @@ document.querySelectorAll('[data-pot-pct]').forEach(b=>b.addEventListener('click
 $('betAmount').addEventListener('input',()=>{selectedPotPercent=null;updateBettingControls()});
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>socket.emit('action',{type:b.dataset.action,amount:$('betAmount').value}));
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function cardHTML(c){if(!c)return '';let suit=c.slice(-1),rank=c.slice(0,-1),red=suit==='h'||suit==='d',sym={s:'♠',h:'♥',d:'♦',c:'♣'}[suit];return `<div class="playing-card ${red?'red':''}">${rank}${sym}</div>`}
+function cardHTML(c){
+ if(!c)return '';
+ const raw=String(c).trim();
+ const compact=raw.replace(/\\s+/g,'');
+ let match=compact.match(/^(10|[2-9]|[AKQJ])([shdc])$/i);
+ if(!match){
+  const words=raw.toLowerCase().match(/^(ace|king|queen|jack|ten|nine|eight|seven|six|five|four|three|two|[2-9]|10)\\s+of\\s+(spades?|hearts?|diamonds?|clubs?)$/);
+  if(words){
+   const rankMap={ace:'A',king:'K',queen:'Q',jack:'J',ten:'10',nine:'9',eight:'8',seven:'7',six:'6',five:'5',four:'4',three:'3',two:'2'};
+   const suitMap={spade:'s',spades:'s',heart:'h',hearts:'h',diamond:'d',diamonds:'d',club:'c',clubs:'c'};
+   match=[raw,rankMap[words[1]]||words[1],suitMap[words[2]]||suitMap[words[2].replace(/s$/,'')]];
+  }
+ }
+ if(!match)return '<div class="playing-card invalid-card">?</div>';
+ const rank=match[1].toUpperCase(),suit=match[2].toLowerCase(),red=suit==='h'||suit==='d',sym={s:'♠',h:'♥',d:'♦',c:'♣'}[suit];
+ return `<div class="playing-card ${red?'red':''}">${rank}${sym}</div>`;
+}
 function render(){if(!state)return;$('authScreen').classList.add('hidden');$('tableScreen').classList.remove('hidden');$('tableName').textContent=state.name;$('tableCode').textContent='INVITE CODE: '+state.code;$('pot').textContent=Number(state.pot||0).toLocaleString('en-IN');$('variantLabel').textContent=state.variant+(state.gameMode==='MIXED'?' · MIXED':'');$('tableMessage').textContent=state.message;const formatLabel=state.variant==='PLO4'||state.variant==='PLO5'?'POT-LIMIT OMAHA':'NO-LIMIT TEXAS HOLD’EM';$('gameFormatLabel').textContent=formatLabel;$('community').innerHTML=state.community.map(cardHTML).join('');let me=state.players.find(p=>p.id===myId);$('myCards').innerHTML=(me?.cards||[]).map(cardHTML).join('')||'<span class="fine-print">Your cards appear when the hand starts.</span>';
  const owner=state.ownerId===myId;document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!owner));$('ownerQueue').classList.toggle('hidden',!owner);const ownerSeated=state.players.some(p=>p.id===myId);$('unseatOwner').classList.toggle('hidden',!owner||!ownerSeated);$('closeTable').classList.toggle('hidden',!owner);$('ownerMonitorLabel').classList.toggle('hidden',!owner||ownerSeated);
  const pos=window.innerWidth<=700?[[50,88],[23,80],[12,60],[14,34],[32,12],[50,9],[68,12],[86,34],[88,60],[77,80]]:[[50,91],[20,82],[7,62],[8,35],[27,12],[50,8],[73,12],[92,35],[93,62],[80,82]];
