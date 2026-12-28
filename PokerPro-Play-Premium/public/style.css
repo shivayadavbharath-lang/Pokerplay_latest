@@ -304,3 +304,68 @@ body.player-table-mode .landscape-prompt{position:fixed;inset:0;z-index:1100;bac
   body.player-table-mode .bet-sizing { width: 100% !important; }
   body.player-table-mode .pot-presets { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 }
+
+/* Mobile landscape player table: give the felt the main viewport area and keep actions below it. */
+@media (max-width: 900px) and (orientation: landscape) {
+  body.player-table-mode #tableScreen {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(190px, 1fr) auto !important;
+    gap: 5px !important;
+    padding: 5px 7px !important;
+    overflow-y: auto !important;
+    align-content: stretch !important;
+  }
+  body.player-table-mode .table-top {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-height: 24px !important;
+    align-items: center !important;
+  }
+  body.player-table-mode .felt-wrap {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 190px !important;
+    min-width: 0 !important;
+    padding: 4px !important;
+  }
+  body.player-table-mode .felt {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 182px !important;
+    aspect-ratio: 2.05 / 1 !important;
+  }
+  body.player-table-mode .bottom-panel {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    padding: 6px 8px !important;
+  }
+  body.player-table-mode .controls {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    gap: 5px !important;
+  }
+  body.player-table-mode .action-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+  body.player-table-mode .action-button {
+    min-height: 34px !important;
+    padding: 5px 3px !important;
+    font-size: 9px !important;
+  }
+  body.player-table-mode .bet-sizing { padding: 5px 7px !important; }
+  body.player-table-mode .pot-preset { padding: 5px 2px !important; font-size: 10px !important; }
+}
