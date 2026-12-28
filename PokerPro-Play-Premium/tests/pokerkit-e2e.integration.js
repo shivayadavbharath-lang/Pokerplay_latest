@@ -158,6 +158,9 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     ownerSocket.emit('chips:topup', { playerId: playerSession.playerId, amount: 1000 });
     let state = await firstStatePromise;
     const initialStacks = new Map(state.players.map(player => [player.id, Number(player.chips || 0)]));
+    // The preflop state is emitted after blinds are posted, so include the live pot
+    // when checking conservation against the captured player stacks.
+    const initialPot = Number(state.pot || 0);
 
     let actions = 0;
     while (state.phase !== 'showdown' && actions < 20) {
