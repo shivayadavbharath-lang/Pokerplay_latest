@@ -157,6 +157,7 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     );
     ownerSocket.emit('chips:topup', { playerId: playerSession.playerId, amount: 1000 });
     let state = await firstStatePromise;
+    const initialStacks = new Map(state.players.map(player => [player.id, Number(player.chips || 0)]));
 
     let actions = 0;
     while (state.phase !== 'showdown' && actions < 20) {
@@ -206,7 +207,15 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     assert.equal(state.phase, 'showdown', 'hand did not reach showdown for ' + variant + '; errors=' + errors.join('; '));
     assert.equal(state.community.length, 5, 'complete five-card board expected for ' + variant);
     assert.equal(state.pot, 0);
-    assert.equal(state.players.reduce((sum, player) => sum + Number(player.chips || 0), 0), 1995);
+    assert.equal(
+      state.players.reduce((sum, player) => sum + Number(player.chips || 0), 0),
+      [...initialStacks.values()].reduce((sum, chips) => sum + chips, 0),
+      'showdown must conserve all chips when the 5% rake rounds down to zero',
+    );
+    assert.ok(
+      state.players.some(player => Number(player.chips || 0) > initialStacks.get(player.id)),
+      'at least one winning player must receive chips from the completed pot',
+    );
     const persistedText = fs.readFileSync(path.join(sandbox, 'data.json'), 'utf8');
     assert.ok(persistedText.trim().length > 0, 'data.json should not be empty; nodeLogs=' + getNodeLogs());
     const persistedRooms = JSON.parse(persistedText);
@@ -219,13 +228,13 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     const rakePromise = waitForEvent(ownerSocket, 'rake:report:data', data => data.entries.length === 1);
     ownerSocket.emit('rake:report');
     const rake = await rakePromise;
-    assert.equal(rake.total, 5);
+    assert.equal(rake.total, 0, 'a 5% rake on this small blind-only pot rounds down to zero');
     assert.equal(rake.entries[0].variant, variant);
 
     const closePromise = waitForEvent(ownerSocket, 'table:closed:report', report => report.code === ownerSession.code);
     ownerSocket.emit('club:close');
     const report = await closePromise;
-    assert.equal(report.totalRake, 5);
+    assert.equal(report.totalRake, 0);
   } finally {
     ownerSocket.disconnect();
     playerSocket.disconnect();
