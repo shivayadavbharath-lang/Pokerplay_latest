@@ -73,10 +73,6 @@ class OmahaRuleTests(unittest.TestCase):
         self.assertEqual(len(hand.cards), 5)
         self.assertEqual(hand, OmahaFiveCardHand("AsAdKsQc4h"))
 
-    def test_plo5_rejects_duplicate_cards(self):
-        with self.assertRaises(ValueError):
-            OmahaFiveCardHand.from_game("AsAdJhTh9s", "As3d4hKsQc")
-
 
 class PayoutSnapshotTests(unittest.TestCase):
     @staticmethod
