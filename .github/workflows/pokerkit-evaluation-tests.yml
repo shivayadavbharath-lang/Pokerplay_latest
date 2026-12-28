@@ -6,9 +6,11 @@ on:
       - pokerkit-integration
     paths:
       - "PokerPro-Play-Premium/poker-engine/**"
+      - ".github/workflows/pokerkit-evaluation-tests.yml"
   pull_request:
     paths:
       - "PokerPro-Play-Premium/poker-engine/**"
+      - ".github/workflows/pokerkit-evaluation-tests.yml"
   workflow_dispatch:
 
 jobs:
