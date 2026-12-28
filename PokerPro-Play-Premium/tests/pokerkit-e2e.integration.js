@@ -212,7 +212,7 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     assert.equal(state.pot, 0);
     assert.equal(
       state.players.reduce((sum, player) => sum + Number(player.chips || 0), 0),
-      [...initialStacks.values()].reduce((sum, chips) => sum + chips, 0),
+      [...initialStacks.values()].reduce((sum, chips) => sum + chips, 0) + initialPot,
       'showdown must conserve all chips when the 5% rake rounds down to zero',
     );
     assert.ok(
