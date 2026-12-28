@@ -31,9 +31,12 @@ function liveTableList(){return [...rooms.values()].map(r=>({code:r.code,name:r.
 function emitLobby(){io.emit('lobby:tables',liveTableList())}
 function emitRoom(r){for(const p of r.players)sendPlayer(p,'table:state',publicState(r,p.id));if(r.ownerSocketId)io.to(r.ownerSocketId).emit('table:state',publicState(r,r.ownerId));if(r.ownerSocketId){io.to(r.ownerSocketId).emit('owner:waiting-list',(r.waitingList||[]).map(p=>({id:p.id,name:p.name,chips:p.chips})));io.to(r.ownerSocketId).emit('owner:invite-requests',(r.inviteRequests||[]).map(q=>({id:q.id,name:q.playerName})));}for(const p of (r.waitingList||[]))sendPlayer(p,'table:state',publicState(r,p.id));emitLobby()}
 function pokerKitEnabled(){return process.env.POKERKIT_ENABLED==='true'}
-function syncPokerKitState(r,s){
+function syncPokerKitState(r,s,lastAction=null){
  const ids=s.player_ids||[],bets=s.bets||[],stacks=s.stacks||[],holes=s.holes||[],statuses=s.statuses||[];
- ids.forEach((pid,i)=>{const p=r.players.find(x=>x.id===pid);if(!p)return;p.chips=Number(stacks[i])||0;p.bet=Number(bets[i])||0;p.cards=holes[i]||[];p.folded=statuses[i]===false;p.allIn=!p.folded&&p.chips===0;p.status=p.pendingFold?'disconnected':p.folded?'folded':p.allIn?'allIn':'playing'});
+ // PokerKit's terminal hand-killing automation clears in-hand statuses for every
+ // player. Do not interpret those terminal false values as folds: preserve the
+ // live-hand fold state, and record a fold only when the final action was fold.
+ ids.forEach((pid,i)=>{const p=r.players.find(x=>x.id===pid);if(!p)return;p.chips=Number(stacks[i])||0;p.bet=Number(bets[i])||0;p.cards=holes[i]||[];p.folded=s.status?statuses[i]===false:(p.folded===true||(lastAction?.player_id===pid&&lastAction?.action==='fold'));p.allIn=!p.folded&&p.chips===0;p.status=p.pendingFold?'disconnected':p.folded?'folded':p.allIn?'allIn':'playing'});
  r.community=s.board||[];r.pot=Number(s.pot)||0;r.currentBet=Math.max(0,...bets.map(Number));r.turnId=s.actor_index==null?null:ids[s.actor_index];r.phase=s.status?(s.street||'preflop'):'showdown';
  if(Number.isFinite(Number(s.min_raise_to)))r.minRaise=Math.max(1,Number(s.min_raise_to)-r.currentBet);
  if(!s.status){const payoffs=s.payoffs||[],best=Math.max(0,...payoffs.map(Number));const winners=payoffs.map((v,i)=>Number(v)===best&&best>0?ids[i]:null).filter(Boolean).map(pid=>r.players.find(p=>p.id===pid)?.name).filter(Boolean);r.message=winners.length?winners.join(', ')+' wins the hand':'Hand complete';r.pot=0;r.currentBet=0;r.turnId=null;const rake=Number(s.rake_total)||0;if(rake>0){r.rakeTotal=(Number(r.rakeTotal)||0)+rake;r.rakeLedger=r.rakeLedger||[];r.rakeLedger.push({hand:r.handNumber,pot:Number(s.gross_pot)||rake,rake,at:new Date().toISOString(),variant:r.variant})}}else r.message=r.phase.toUpperCase()+' · PokerKit action';
@@ -108,7 +111,7 @@ io.on('connection',socket=>{
   if(type==='call'&&call===0)throw Error('Nothing to call.');
   let payload={player_id:p.id,action:type==='bet'||type==='raise'?'raise':type};
   if(type==='bet'||type==='raise'){const amount=Math.floor(Number(d.amount)||0);if(amount<=0)throw Error('Enter a valid raise amount.');payload.raise_to=r.currentBet+amount}
-  let snapshot=await pokerKit.action(r.engineGameId,payload);snapshot=await applyPendingPokerKitFolds(r,snapshot);syncPokerKitState(r,snapshot);
+  let snapshot=await pokerKit.action(r.engineGameId,payload);snapshot=await applyPendingPokerKitFolds(r,snapshot);syncPokerKitState(r,snapshot,payload);
   if(!snapshot.status){r.players=r.players.filter(x=>x.socketId||x.id===r.ownerId);scheduleNextHand(r,5000)}
   save();emitRoom(r);return;
  }
