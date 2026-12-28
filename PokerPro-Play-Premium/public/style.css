@@ -19,7 +19,7 @@
 .seat{width:clamp(92px,12vw,132px);padding:5px 5px 7px;border:1px solid #d7b56d99;border-radius:10px;background:linear-gradient(180deg,#202822f5,#080e0bf5);z-index:3}
 .seat.me{border:2px solid #f2d99b;box-shadow:0 0 0 2px #e8c66c55,0 7px 20px #001b12}
 .seat.acting{box-shadow:0 0 0 2px #55d69b,0 0 18px #35d18a77}
-.seat.folded{opacity:.68}
+.seat.folded{opacity:.68}.seat.winner{border:2px solid #f4d46b;box-shadow:0 0 0 3px #f4d46b55,0 0 26px #e5b93c99}.seat.winner .seat-status{color:#ffe27a;font-weight:900}
 .seat-info{position:relative;z-index:2}
 .seat .avatar{width:21px;height:21px;margin-bottom:2px;font-size:11px}
 .seat .player-name{font-size:clamp(9px,1vw,11px);font-weight:700;color:#f1dfb7}
