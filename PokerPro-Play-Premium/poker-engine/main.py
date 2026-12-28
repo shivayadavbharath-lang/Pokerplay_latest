@@ -34,13 +34,16 @@ _TABLE = "pokerkit_games"
 
 
 class OmahaFiveCardHand(OmahaHoldemHand):
-    """Omaha high hand using exactly two of five hole cards and three board cards."""
+    """PLO5 hand evaluator: choose exactly 2 of 5 hole cards and 3 board cards.
 
-    hole_card_count = 5
+    Keep OmahaHoldemHand.hole_card_count at 2: that value is the number of
+    private cards used to form the five-card hand, not the number dealt.
+    The game class below separately deals five private cards.
+    """
 
 
 class PotLimitOmahaFiveCardHoldem(PotLimitOmahaHoldem):
-    """PLO5 variant; the Omaha evaluator is also widened to five hole cards."""
+    """PLO5 variant; deal five hole cards but retain Omaha's 2+3 evaluation."""
 
     hole_dealing_count = 5
     hand_types = (OmahaFiveCardHand,)
