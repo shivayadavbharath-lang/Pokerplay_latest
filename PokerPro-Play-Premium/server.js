@@ -36,7 +36,7 @@ function syncPokerKitState(r,s,lastAction=null){
  // PokerKit's terminal hand-killing automation clears in-hand statuses for every
  // player. Do not interpret those terminal false values as folds: preserve the
  // live-hand fold state, and record a fold only when the final action was fold.
- ids.forEach((pid,i)=>{const p=r.players.find(x=>x.id===pid);if(!p)return;p.chips=Number(stacks[i])||0;p.bet=Number(bets[i])||0;p.cards=holes[i]||[];p.folded=s.status?statuses[i]===false:(p.folded===true||(lastAction?.player_id===pid&&lastAction?.action==='fold'));p.allIn=!p.folded&&p.chips===0;p.status=p.pendingFold?'disconnected':p.folded?'folded':p.allIn?'allIn':'playing'});
+ ids.forEach((pid,i)=>{const p=r.players.find(x=>x.id===pid);if(!p)return;p.chips=Number(stacks[i])||0;p.bet=Number(bets[i])||0;p.cards=holes[i]||[];p.folded=s.status?statuses[i]===false:(p.folded===true||(lastAction?.player_id===pid&&lastAction?.action==='fold'));p.allIn=!p.folded&&p.chips===0;p.status=p.pendingFold||p.disconnectedAt?'disconnected':p.folded?'folded':p.allIn?'allIn':'playing'});
  r.community=s.board||[];r.pot=Number(s.pot)||0;r.currentBet=Math.max(0,...bets.map(Number));r.turnId=s.actor_index==null?null:ids[s.actor_index];r.phase=s.status?(s.street||'preflop'):'showdown';
   // PokerKit performs CHIP_PUSHING and returns final stacks. Surface its actual
   // awards so the winning seat gets a visible WIN label and payout amount.
@@ -116,7 +116,7 @@ io.on('connection',socket=>{
   let payload={player_id:p.id,action:type==='bet'||type==='raise'?'raise':type};
   if(type==='bet'||type==='raise'){const amount=Math.floor(Number(d.amount)||0);if(amount<=0)throw Error('Enter a valid raise amount.');payload.raise_to=r.currentBet+amount}
   let snapshot=await pokerKit.action(r.engineGameId,payload);snapshot=await applyPendingPokerKitFolds(r,snapshot);syncPokerKitState(r,snapshot,payload);
-  if(!snapshot.status){r.players=r.players.filter(x=>x.socketId||x.id===r.ownerId);scheduleNextHand(r,5000)}
+  if(!snapshot.status){r.players=r.players.filter(x=>x.token||x.id===r.ownerId);scheduleNextHand(r,5000)}
   save();emitRoom(r);return;
  }
  const commit=a=>{let v=Math.min(p.chips,a);p.chips-=v;p.bet+=v;r.pot+=v;if(!p.chips)p.allIn=true};if(type==='fold'){p.folded=true;p.status='folded'}else if(type==='check'){if(call>0)throw Error('You cannot check while facing a bet.')}else if(type==='call'){if(!call)throw Error('Nothing to call.');commit(call)}else if(type==='bet'||type==='raise'){let amount=Math.max(0,Number(d.amount)||0),total=call+amount;if(amount<=0||amount<r.minRaise)throw Error(`Minimum raise is ${r.minRaise}.`);if(total>p.chips)throw Error('Use All-in to commit your remaining chips.');commit(total);r.minRaise=amount;r.currentBet=p.bet}else if(type==='allin'){let before=r.currentBet;commit(p.chips);if(p.bet>before){r.minRaise=Math.max(r.minRaise,p.bet-before);r.currentBet=p.bet}}else throw Error('Unknown action.');if(contenders(r).length===1)settle(r);else nextTurn(r,p);save();emitRoom(r)
