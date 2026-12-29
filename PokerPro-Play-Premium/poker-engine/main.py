@@ -58,6 +58,11 @@ class CreateGame(BaseModel):
     big_blind: int = Field(default=50, ge=2)
 
 
+class RunoutVote(BaseModel):
+    player_id: str = Field(min_length=1, max_length=100)
+    runout_count: int = Field(ge=1, le=2)
+
+
 class PlayerAction(BaseModel):
     player_id: str = Field(min_length=1, max_length=100)
     action: str = Field(pattern="^(fold|check|call|raise|allin)$")
@@ -214,6 +219,9 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "holes": [_cards(cards) for cards in state.hole_cards],
         "boards": boards,
         "board": boards[0] if boards else [],
+        "runout_count": state.runout_count,
+        "runout_count_selection_pending": not state.runout_count_selection_flag and bool(state.runout_count_selector_indices),
+        "runout_selector_ids": [game["player_ids"][i] for i in state.runout_count_selector_indices],
         "board_count": int(state.board_count),
         "pot": int(state.total_pot_amount) if state.status else 0,
         "gross_pot": int(gross_pot),
@@ -393,6 +401,46 @@ def player_action(
         if not game:
             raise HTTPException(status_code=404, detail="PokerKit game not found")
         return _apply_player_action(game, body)
+
+
+
+@app.post("/games/{table_id}/runout-votes")
+def runout_vote(table_id: str, body: RunoutVote, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    with _lock:
+        if _DATABASE_URL:
+            with _connect() as conn:
+                _ensure_schema(conn)
+                game = _db_load(conn, table_id, for_update=True)
+                if not game:
+                    raise HTTPException(status_code=404, detail="PokerKit game not found")
+                result = _apply_runout_vote(game, body)
+                conn.execute(f"UPDATE {_TABLE} SET state = %s, updated_at = NOW() WHERE table_id = %s",
+                             (pickle.dumps(game, protocol=pickle.HIGHEST_PROTOCOL), table_id))
+                _games[table_id] = game
+                return result
+        game = _games.get(table_id)
+        if not game:
+            raise HTTPException(status_code=404, detail="PokerKit game not found")
+        return _apply_runout_vote(game, body)
+
+
+def _apply_runout_vote(game: dict[str, Any], body: RunoutVote) -> dict[str, Any]:
+    state = game["state"]
+    if not state.status:
+        raise HTTPException(status_code=409, detail="The hand has already completed.")
+    if body.player_id not in game["player_ids"]:
+        raise HTTPException(status_code=403, detail="Player is not part of this hand.")
+    player_index = game["player_ids"].index(body.player_id)
+    try:
+        if not state.can_select_runout_count(player_index=player_index, runout_count=body.runout_count):
+            raise HTTPException(status_code=409, detail="This player cannot vote on runouts now.")
+        state.select_runout_count(body.runout_count, player_index=player_index)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"PokerKit rejected runout vote: {exc}") from exc
+    return _snapshot(game)
 
 
 @app.delete("/games/{table_id}")
