@@ -19,7 +19,15 @@
     <section id="tableScreen" class="table-screen hidden">
       
       <div class="pp-gamebar"><div class="pp-brand"><span>♠</span> PokerPlay</div><i></i><div class="pp-tableid" id="tableName">Private Table</div><i></i><div class="pp-gamekind" id="gameFormatLabel">No Limit Hold'em</div><div class="pp-game-spacer"></div><div class="pp-stat">♟ <b id="ppPlayerCount">0 / 10</b></div><div class="pp-stat">🪙 <b id="potHeader">0</b></div><button class="pp-menu" id="ppMenu" type="button">☰</button></div>
-      <div class="pp-game-tools"><button id="switchRoleFromTable" class="small-button owner-only">CHANGE ROLE</button><button id="invitePlayers" class="small-button">INVITE PLAYERS</button><button id="copyCode" class="small-button owner-only">COPY INVITE CODE</button><button id="unseatOwner" class="small-button hidden owner-only">UNSEAT & MONITOR</button><button id="closeTable" class="small-button hidden owner-only">CLOSE TABLE</button><button id="enterFullscreen" type="button" class="small-button">FULL SCREEN</button><button id="leave" class="small-button">LEAVE</button></div>
+      <div id="ppMenuPanel" class="pp-menu-panel hidden" role="menu" aria-label="Table menu">
+<button type="button" data-menu-action="table-info">TABLE DETAILS</button>
+<button type="button" data-menu-action="invite">INVITE PLAYERS</button>
+<button type="button" data-menu-action="copy">COPY INVITE CODE</button>
+<button type="button" data-menu-action="fullscreen">FULL SCREEN</button>
+<button type="button" data-menu-action="switch-role" class="owner-menu-item">CHANGE ROLE</button>
+<button type="button" data-menu-action="close-table" class="owner-menu-item danger">CLOSE TABLE</button>
+<button type="button" data-menu-action="leave" class="danger">LEAVE TABLE</button>
+</div><div class="pp-game-tools"><button id="switchRoleFromTable" class="small-button owner-only">CHANGE ROLE</button><button id="invitePlayers" class="small-button">INVITE PLAYERS</button><button id="copyCode" class="small-button owner-only">COPY INVITE CODE</button><button id="unseatOwner" class="small-button hidden owner-only">UNSEAT & MONITOR</button><button id="closeTable" class="small-button hidden owner-only">CLOSE TABLE</button><button id="enterFullscreen" type="button" class="small-button">FULL SCREEN</button><button id="leave" class="small-button">LEAVE</button></div>
       <div class="felt-wrap"><div class="felt">
         <div class="felt-logo">POKERPRO <b>PLAY</b><small>NO LIMIT TEXAS HOLD’EM</small></div>
         <div class="pot-area"><span>POT · <b id="variantLabel">TEXAS</b></span><strong id="pot">0</strong></div>
