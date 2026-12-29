@@ -110,3 +110,116 @@
 @media(max-width:700px){.table-top{align-items:flex-start}.table-tools{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:58%}.table-tools .small-button{padding:8px 9px;font-size:9px}.table-top>div:first-child{min-width:0}.table-top h2{overflow-wrap:anywhere}.code-pill{display:inline-block;margin-top:3px}}
 
 .next-hand-timer{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #d7b56d;border-radius:7px;background:linear-gradient(135deg,#e6c982,#a77b35);color:#211808;font-weight:800;font-size:12px;letter-spacing:1px;text-align:center;flex:1}.next-hand-timer.waiting{background:#18241c;color:#b9c3bc;border-color:#526054}
+
+
+
+/* PokerPlay casino-table reference pass — visual-only overrides */
+body:has(#tableScreen:not(.hidden)){
+  background:
+    radial-gradient(ellipse at 50% 44%,#443b2d 0,#211e1a 47%,#090b0a 100%),
+    repeating-linear-gradient(35deg,#171512 0 3px,#211e1a 3px 6px);
+}
+body:has(#tableScreen:not(.hidden)) .app-shell{max-width:1600px;padding-left:clamp(8px,1.2vw,20px);padding-right:clamp(8px,1.2vw,20px)}
+body:has(#tableScreen:not(.hidden)) header{height:68px;padding:0 12px;background:linear-gradient(180deg,#111315f5,#080a0cf5);border:1px solid #55504a;border-radius:0 0 15px 15px;box-shadow:0 5px 18px #0009}
+body:has(#tableScreen:not(.hidden)) .brand strong{font-size:clamp(16px,1.8vw,24px);letter-spacing:0}
+body:has(#tableScreen:not(.hidden)) .brand-mark{font-size:34px}
+body:has(#tableScreen:not(.hidden)) .header-pill{background:#080b0c;border-color:#8a713d;color:#f2d99b}
+.table-screen{max-width:1540px;padding:14px 0 28px}
+.table-top{margin:0 0 10px;padding:0 4px}
+.table-top>div:first-child .eyebrow{display:none}
+.table-top h2{font-family:'DM Sans',sans-serif;font-size:clamp(15px,1.4vw,20px);font-weight:700;margin:0}
+.table-top .code-pill{font-size:9px;padding:5px 9px}
+.felt-wrap{
+ padding:clamp(6px,1vw,14px);
+ border-radius:clamp(18px,2vw,34px);
+ background:linear-gradient(145deg,#352313 0%,#d3ad65 13%,#5a3d1e 24%,#e2c47f 50%,#593b1c 76%,#c29a53 90%,#2b1b10 100%);
+ box-shadow:0 25px 65px #000c,inset 0 2px 5px #ffe7a8;
+}
+.felt{
+ height:clamp(440px,47vw,680px);
+ min-height:0;
+ border:clamp(5px,.7vw,9px) solid #2a1b10;
+ border-radius:50% / 46%;
+ background:
+  radial-gradient(ellipse at 50% 42%,#07814e 0%,#056b41 48%,#03452e 100%);
+ box-shadow:inset 0 0 0 2px #e4c47c,inset 0 0 0 7px #06452f,inset 0 0 70px #001b10,0 5px 15px #0008;
+}
+.felt:before{inset:2.5%;border:1px solid #e7c9828a;border-radius:50% / 46%}
+.felt-logo{top:68%;font-size:clamp(15px,2vw,24px);opacity:.48;letter-spacing:1px}
+.pot-area{top:30%;min-width:150px;padding:7px 18px;border:1px solid #d8bd77;background:linear-gradient(#063e2b,#032b1e);border-radius:24px;box-shadow:0 3px 8px #001b12}
+.pot-area span{font-size:10px;color:#f5e2a9}
+.pot-area strong{font-size:clamp(18px,2vw,27px);color:#ffdf78}
+.community{top:39%;gap:clamp(4px,.7vw,10px)}
+.community .playing-card{width:clamp(35px,5.5vw,66px);height:clamp(49px,7.3vw,84px);font-size:clamp(17px,2.1vw,27px);border-radius:6px;box-shadow:0 4px 9px #001b12}
+.table-message{top:54%;font-size:clamp(10px,1vw,13px);color:#f4e2b8;text-shadow:0 2px 5px #001}
+.seat{width:clamp(94px,10vw,142px);padding:7px 6px 8px;border-radius:13px;background:linear-gradient(180deg,#242a28f7,#080c0bf7);border:1px solid #d8b96f;box-shadow:0 7px 16px #000b, inset 0 1px 1px #ffffff20}
+.seat .avatar{width:clamp(28px,3.4vw,44px);height:clamp(28px,3.4vw,44px);font-size:clamp(13px,1.4vw,19px);border:2px solid #d9bd79;box-shadow:0 2px 6px #0009;background:radial-gradient(circle at 35% 25%,#f1d9a0,#78572d 72%)}
+.seat .player-name{font-size:clamp(9px,1vw,13px);color:#fff;font-weight:700}
+.seat .stack{font-size:clamp(12px,1.25vw,17px);color:#ffdc59;font-weight:800}
+.seat.me{border:2px solid #c9ff5c;box-shadow:0 0 0 2px #8af52c66,0 0 20px #7cff3977,0 8px 18px #000b}
+.seat.acting{outline:2px solid #5bff9d;outline-offset:2px}
+.seat-cards{height:32px;margin-top:-23px}
+.seat-cards .mini-card-back{width:22px;height:31px;border-radius:4px}
+.dealer-button{width:27px;height:27px;font-size:13px}
+.bottom-panel{grid-template-columns:minmax(130px,180px) minmax(0,1fr);gap:14px;margin-top:12px;padding:12px 14px;background:linear-gradient(180deg,#171b1d,#080b0d);border:1px solid #5c6062;border-radius:17px;box-shadow:0 8px 25px #0009}
+.my-hand{border-right:1px solid #ffffff20}
+.controls{min-width:0}
+.action-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.action-button{min-height:54px;border-radius:10px;font-size:clamp(10px,1vw,14px);padding:10px 6px;background:linear-gradient(#55595e,#25292d);border:1px solid #85898b;color:#fff;box-shadow:inset 0 1px #ffffff30,0 3px 5px #0008}
+.action-button.fold{background:linear-gradient(#55575d,#25272c);border-color:#92969b;color:#fff}
+.action-button[data-action="check"]{background:linear-gradient(#1686e2,#0754a6);border-color:#55b4ff;color:#fff}
+.action-button[data-action="call"]{background:linear-gradient(#16b64e,#08702e);border-color:#62e38a;color:#fff}
+.action-button[data-action="bet"],.action-button[data-action="raise"]{background:linear-gradient(#e22c32,#930d17);border-color:#ff7a7a;color:#fff}
+.action-button.allin{background:linear-gradient(#6c4a9a,#39265d);border-color:#b99be7;color:#fff}
+.action-button:disabled{opacity:.38;filter:grayscale(.5)}
+.bet-sizing{background:#0c1110;border-color:#4b514c}
+.pot-preset{background:linear-gradient(#252b2b,#101515);border-color:#626a63}
+.pot-preset.active{background:linear-gradient(135deg,#f1d78f,#b28337);color:#211808}
+.dealer-tools,.chip-manager,.rake-report,#ownerQueue,.table-screen>.fine-print{max-width:100%}
+@media(min-width:701px){
+ .table-screen{padding-top:10px}
+ .felt{height:clamp(500px,44vw,650px)}
+ .seat{width:clamp(105px,9vw,142px)}
+ .bottom-panel{grid-template-columns:145px minmax(0,1fr)}
+ .action-row{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ body:has(#tableScreen:not(.hidden)) .app-shell{padding:0 5px}
+ body:has(#tableScreen:not(.hidden)) header{height:55px;padding:0 7px}
+ body:has(#tableScreen:not(.hidden)) .brand{gap:6px}
+ body:has(#tableScreen:not(.hidden)) .brand-mark{font-size:25px}
+ body:has(#tableScreen:not(.hidden)) .brand strong{font-size:14px}
+ body:has(#tableScreen:not(.hidden)) .brand small{display:none}
+ .table-screen{padding:8px 0 20px}
+ .table-top{margin-bottom:7px}
+ .table-tools{max-width:65%;gap:4px}
+ .table-tools .small-button{font-size:8px;padding:6px}
+ .felt-wrap{padding:5px;border-radius:16px}
+ .felt{height:clamp(390px,112vw,480px);min-height:390px;border-width:5px}
+ .felt:before{inset:2%}
+ .seat{width:clamp(66px,19vw,86px);padding:4px 2px 5px;border-radius:8px}
+ .seat .avatar{width:22px;height:22px;font-size:10px}
+ .seat .player-name{font-size:8px}
+ .seat .stack{font-size:10px}
+ .seat .seat-status{font-size:7px}
+ .seat-cards{height:22px;margin-top:-16px}
+ .seat-cards .mini-card-back{width:15px;height:22px}
+ .dealer-button{width:19px;height:19px;font-size:10px}
+ .pot-area{top:29%;min-width:105px;padding:5px 9px}
+ .pot-area strong{font-size:18px}
+ .community{top:39%;gap:3px}
+ .community .playing-card{width:clamp(25px,7vw,34px);height:clamp(36px,10vw,48px);font-size:14px}
+ .table-message{top:52%;font-size:9px;width:76%;white-space:normal;text-align:center}
+ .felt-logo{top:68%;font-size:13px}
+ .bottom-panel{display:block;margin-top:8px;padding:9px;border-radius:12px}
+ .my-hand{border:0;border-bottom:1px solid #ffffff20;padding:0 0 8px;margin-bottom:8px}
+ .my-hand .section-tag{font-size:8px}
+ .my-hand .playing-card{width:28px;height:39px;font-size:14px}
+ .action-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .action-button{min-height:43px;font-size:10px;padding:7px 3px}
+ .bet-sizing{margin-top:8px;padding:8px}
+ .pot-presets{gap:4px}
+ .pot-preset{padding:8px 2px;font-size:12px}
+ .bet-entry label{max-width:46%}
+ .bet-entry .gold-button{font-size:9px}
+}
