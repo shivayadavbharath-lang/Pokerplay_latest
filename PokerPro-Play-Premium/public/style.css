@@ -857,3 +857,6 @@ body.native-game-fullscreen.player-table-mode .app-shell{height:100dvh!important
 .pp-menu-panel button.danger{color:#ffb2a8;border-color:#68413c}
 .pp-menu-panel .owner-menu-item.hidden{display:none}
 @media(orientation:portrait){.pp-menu-panel{top:58px;right:8px}}
+
+/* Table actions live in the hamburger menu; keep legacy action buttons mounted for their existing handlers, but remove the duplicate visible toolbar. */
+body.player-table-mode .pp-game-tools{display:none!important}
