@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "PokerPlay Premium",
+  "short_name": "PokerPlay",
+  "description": "Private club poker tables",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#101b18",
+  "theme_color": "#101b18",
+  "icons": [
+    {"src": "/icons/pokerplay-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/icons/pokerplay-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
