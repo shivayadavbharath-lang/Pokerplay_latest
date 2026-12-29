@@ -797,3 +797,13 @@ body.player-table-mode .dealer-tools,body.player-table-mode #ownerQueue,body.pla
  body.player-table-mode .bet-entry input{min-height:25px!important}
  body.player-table-mode .next-hand-timer{min-height:25px!important}
 }
+
+/* Native browser fullscreen for actual edge-to-edge gameplay. */
+html,body{min-height:100%;margin:0}
+html:fullscreen,html:fullscreen body{width:100%;height:100%;background:#050608!important;overflow:hidden!important}
+html:fullscreen .app-shell{width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:0!important;max-width:none!important}
+body.native-game-fullscreen{overflow:hidden!important}
+body.native-game-fullscreen.player-table-mode #tableScreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;z-index:2147483000!important}
+body.native-game-fullscreen.player-table-mode .app-shell{height:100dvh!important;min-height:100dvh!important;width:100vw!important;max-width:none!important;margin:0!important;padding:0!important}
+@media (orientation:portrait){body.player-table-mode #tableScreen{height:100dvh!important;min-height:100dvh!important;}}
+@media (orientation:landscape){body.player-table-mode #tableScreen{height:100dvh!important;min-height:100dvh!important;}}
