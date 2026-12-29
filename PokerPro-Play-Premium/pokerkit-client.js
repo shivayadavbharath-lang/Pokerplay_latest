@@ -26,5 +26,6 @@ module.exports={
   capabilities:()=>request('/capabilities'),
   createGame:payload=>request('/games',{method:'POST',body:JSON.stringify(payload)}),
   action:(tableId,payload)=>request('/games/'+encodeURIComponent(tableId)+'/actions',{method:'POST',body:JSON.stringify(payload)}),
+  runoutVote:(tableId,payload)=>request('/games/'+encodeURIComponent(tableId)+'/runout-votes',{method:'POST',body:JSON.stringify(payload)}),
   deleteGame:tableId=>request('/games/'+encodeURIComponent(tableId),{method:'DELETE'})
 };
