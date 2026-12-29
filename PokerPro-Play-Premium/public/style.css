@@ -833,3 +833,17 @@ body.native-game-fullscreen.player-table-mode .app-shell{height:100dvh!important
 .dealer-tools{display:none!important}
 @media(orientation:landscape){body.player-table-mode #tableScreen{height:100dvh!important;min-height:100dvh!important}.felt-wrap{height:calc(100dvh - 205px);}.felt{height:100%;}.bottom-panel{max-height:125px;overflow:hidden}.my-hand{display:flex;align-items:center;gap:10px}.cards{margin:0}.pp-game-tools{right:12px}.pp-gamebar{height:58px}}
 @media(orientation:portrait){.pp-gamebar{height:50px;padding:0 10px;gap:8px;font-size:12px}.pp-brand{font-size:17px}.pp-brand span{font-size:21px}.pp-gamekind{display:none}.pp-stat{padding:5px 8px;font-size:11px}.pp-game-tools{top:52px;right:5px;gap:3px}.pp-game-tools .small-button{font-size:7px;padding:5px}.felt-wrap{margin:8px 5px 0;padding:10px 8px 12px;height:calc(100dvh - 310px);border-radius:26px}.felt{height:100%;min-height:0;border-width:8px}.seat{width:82px;padding:4px 3px;border-radius:12px}.seat .avatar{width:34px;height:34px}.seat .player-name{font-size:8px}.seat .stack{font-size:10px}.community{gap:3px}.playing-card{width:37px;height:52px;font-size:18px}.pot-area{padding:5px 16px}.pot-area strong{font-size:20px}.bottom-panel{grid-template-columns:1fr;margin:0 5px 5px;padding:7px;gap:6px}.my-hand{display:flex;align-items:center;gap:10px;border:0;padding:0}.my-hand .section-tag{font-size:9px}.cards{margin:0}.action-row{grid-template-columns:repeat(3,1fr);gap:4px}.action-button{min-height:42px;font-size:11px;padding:4px}.pot-presets{gap:4px}.pot-preset{min-height:29px;font-size:10px}.bet-entry label{max-width:115px;font-size:9px}.bet-entry input{padding:5px}.next-hand-timer{font-size:9px}.table-message{font-size:9px;max-width:75%}.felt-logo{top:72%;font-size:15px}}
+
+/* Premium physical chair treatment and capacity-aware seat stations */
+.seats{isolation:isolate}
+.seat{z-index:2;background:linear-gradient(180deg,#1b1d22 0%,#08090c 78%);border:1px solid #77716a;border-radius:16px;padding:8px 7px 9px;box-shadow:0 9px 14px #000b,inset 0 1px 0 #ffffff28}
+.seat .seat-info{position:relative;z-index:2}
+.seat .chair-back{position:absolute;z-index:-1;left:-12%;right:-12%;top:-28%;height:74%;border-radius:48% 48% 24% 24%;background:linear-gradient(145deg,#55585e 0%,#202329 24%,#080a0e 55%,#393b40 82%,#111318 100%);border:3px solid #55575c;box-shadow:0 8px 12px #000d,inset 0 0 0 4px #15171b,inset 0 2px 7px #ffffff30}
+.seat .chair-back:after{content:"";position:absolute;inset:7px 9px 12px;border-radius:42% 42% 20% 20%;border:1px solid #8a8c91;box-shadow:inset 0 0 10px #000b}
+.seat.empty-seat{background:linear-gradient(180deg,#14271f,#07150f);border:1px dashed #6b9d7c;opacity:.88}
+.seat.empty-seat .chair-back{background:linear-gradient(145deg,#4b4d50,#171a1e 38%,#07090c 75%);opacity:.8}
+.seat.dealer-seat .chair-back{border-color:#e2bd65;box-shadow:0 0 0 2px #b98c3c,0 9px 15px #000c,inset 0 0 0 4px #18191c,inset 0 2px 7px #ffffff38}
+.dealer-button{z-index:5;left:-13px;top:-16px;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff0a8,#d6a83f 62%,#80551a);border:2px solid #fff0b8;box-shadow:0 2px 7px #000c;font-size:14px}
+.seat-cards{z-index:4}
+@media(orientation:portrait){.seat{width:80px;padding:4px 3px 5px}.seat .chair-back{top:-24%;height:65%;border-width:2px}.seat.empty-seat .avatar{background:#173a2a;color:#9ac9a8}}
+@media(orientation:landscape){.seat{width:clamp(112px,12vw,168px)}.seat .chair-back{top:-34%;height:82%}}
