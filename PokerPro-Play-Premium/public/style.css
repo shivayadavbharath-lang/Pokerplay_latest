@@ -651,3 +651,36 @@ body.player-table-mode .landscape-prompt{position:fixed;inset:0;z-index:1100;bac
  .bet-entry label{max-width:none;flex:1}
  .next-hand-timer{min-width:100%}
 }
+
+
+/* Player table opens portrait-first. Landscape is an explicit player choice. */
+body.player-table-mode{overflow:hidden!important}
+body.player-table-mode .app-shell{max-width:none!important;width:100%!important;min-height:100dvh!important;padding:0!important}
+body.player-table-mode header,body.player-table-mode footer,body.player-table-mode .hero,body.player-table-mode #authScreen{display:none!important}
+body.player-table-mode #tableScreen{display:block!important;position:fixed!important;inset:0!important;z-index:1000!important;width:100vw!important;height:100dvh!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 45%,#211a14,#070808 72%)!important;padding:8px 10px 18px!important}
+body.player-table-mode #tableScreen.hidden{display:none!important}
+body.player-table-mode .table-top{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px!important}
+body.player-table-mode .table-tools{display:flex;flex-wrap:wrap;gap:5px;max-width:100%!important}
+body.player-table-mode .table-tools .small-button{padding:8px 9px;font-size:9px}
+body.player-table-mode .felt-wrap{margin:0 auto 9px!important;padding:10px!important}
+body.player-table-mode .felt{height:clamp(360px,65dvh,680px)!important;min-height:0!important;border-radius:50% / 32%!important}
+body.player-table-mode .bottom-panel{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin:0!important}
+body.player-table-mode .my-hand{border:0!important;border-bottom:1px solid #ffffff22!important;padding:0 0 8px!important}
+body.player-table-mode .action-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.player-table-mode .action-button{min-height:46px!important}
+body.player-table-mode .landscape-prompt{display:none!important}
+body.player-table-mode.landscape-fullscreen #tableScreen{padding:4px 7px!important}
+body.player-table-mode.landscape-fullscreen .table-top{margin-bottom:4px!important}
+body.player-table-mode.landscape-fullscreen .felt-wrap{padding:5px!important}
+body.player-table-mode.landscape-fullscreen .felt{height:clamp(260px,55dvh,520px)!important;border-radius:50% / 43%!important}
+body.player-table-mode.landscape-fullscreen .bottom-panel{grid-template-columns:125px minmax(0,1fr)!important}
+body.player-table-mode.landscape-fullscreen .my-hand{border-right:1px solid #ffffff22!important;border-bottom:0!important}
+body.player-table-mode.landscape-fullscreen .action-row{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media(max-width:700px) and (orientation:portrait){
+ body.player-table-mode #tableScreen{padding:6px 7px 16px!important}
+ body.player-table-mode .table-top h2{font-size:18px!important}
+ body.player-table-mode .felt{height:clamp(350px,64dvh,620px)!important}
+ body.player-table-mode .seat{width:clamp(76px,24vw,108px)!important}
+ body.player-table-mode .seat .avatar{width:35px!important;height:35px!important}
+ body.player-table-mode .action-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
