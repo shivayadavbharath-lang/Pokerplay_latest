@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/pokerplay-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/pokerplay-192.svg">
-<title>PokerPro Play</title><link rel="stylesheet" href="/style.css?v=reference-20261230">
+<title>PokerPro Play</title><link rel="stylesheet" href="/style.css?v=chat1">
 </head>
 <body>
 <div class="app-shell">
@@ -25,7 +25,7 @@
     </section>
     <section id="tableScreen" class="table-screen hidden">
       
-      <div class="pp-gamebar"><div class="pp-brand"><span>♠</span> PokerPlay</div><i></i><div class="pp-tableid" id="tableName">Private Table</div><i></i><div class="pp-gamekind" id="gameFormatLabel">No Limit Hold'em</div><div class="pp-game-spacer"></div><div class="pp-stat">♟ <b id="ppPlayerCount">0 / 10</b></div><div class="pp-stat">🪙 <b id="potHeader">0</b></div><button class="pp-menu" id="ppMenu" type="button">☰</button></div>
+      <div class="pp-gamebar"><div class="pp-brand"><span>♠</span> PokerPlay</div><i></i><div class="pp-tableid" id="tableName">Private Table</div><i></i><div class="pp-gamekind" id="gameFormatLabel">No Limit Hold'em</div><div class="pp-game-spacer"></div><button class="pp-chat-toggle" id="chatToggle" type="button" aria-label="Open table chat">▤ <span>CHAT</span></button><div class="pp-stat">♟ <b id="ppPlayerCount">0 / 10</b></div><div class="pp-stat">🪙 <b id="potHeader">0</b></div><button class="pp-menu" id="ppMenu" type="button">☰</button></div>
       <div id="ppMenuPanel" class="pp-menu-panel hidden" role="menu" aria-label="Table menu">
 <button type="button" data-menu-action="table-info">TABLE DETAILS</button>
 <button type="button" data-menu-action="invite">INVITE PLAYERS</button>
@@ -35,6 +35,14 @@
 <button type="button" data-menu-action="close-table" class="owner-menu-item danger">CLOSE TABLE</button>
 <button type="button" data-menu-action="leave" class="danger">LEAVE TABLE</button>
 </div><div class="pp-game-tools"><button id="invitePlayers" class="small-button">INVITE PLAYERS</button><button id="copyCode" class="small-button owner-only">COPY INVITE CODE</button><button id="unseatOwner" class="small-button hidden owner-only">UNSEAT & MONITOR</button><button id="closeTable" class="small-button hidden owner-only">CLOSE TABLE</button><button id="enterFullscreen" type="button" class="small-button">FULL SCREEN</button><button id="leave" class="small-button">LEAVE</button></div>
+      <aside id="chatPanel" class="pp-chat-panel hidden" aria-label="Table chat">
+        <div class="pp-chat-heading"><strong>TABLE CHAT</strong><button type="button" id="chatClose" aria-label="Close chat">×</button></div>
+        <div id="chatMessages" class="pp-chat-messages" aria-live="polite"><p class="pp-chat-empty">Say hello to the table.</p></div>
+        <div class="pp-chat-quick" id="chatQuick">
+          <button type="button">Nice hand!</button><button type="button">Well played!</button><button type="button">Good game!</button><button type="button">Good luck!</button><button type="button">Good call!</button><button type="button">Thank you!</button><button type="button">Tough luck!</button><button type="button">Hello everyone!</button><button type="button">BRB</button><button type="button">GG</button>
+        </div>
+        <form id="chatForm" class="pp-chat-compose"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="Type a message…" aria-label="Type a chat message"><button type="submit">SEND</button></form>
+      </aside>
       <div class="felt-wrap"><div class="felt">
         <div class="felt-logo">POKERPRO <b>PLAY</b><small>NO LIMIT TEXAS HOLD’EM</small></div>
         <div class="pot-area"><span>POT · <b id="variantLabel">TEXAS</b></span><strong id="pot">0</strong></div>
