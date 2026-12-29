@@ -74,19 +74,6 @@ function render(){if(!state)return;document.body.classList.add('player-table-mod
 function updateNextHandTimer(){const timer=$('nextHandTimer');if(!timer||!state)return;const funded=state.players.filter(p=>p.chips>0).length;if(state.nextHandAt&&state.phase==='showdown'){timer.textContent=`NEXT HAND STARTS IN ${Math.max(0,Math.ceil((state.nextHandAt-Date.now())/1000))}…`;timer.classList.remove('waiting')}else if(['preflop','flop','turn','river'].includes(state.phase)){timer.textContent='';timer.classList.add('hidden')}else{timer.classList.remove('hidden');timer.textContent=funded<2?'WAITING FOR 2 FUNDED PLAYERS':'READY · STARTING AUTOMATICALLY';timer.classList.toggle('waiting',funded<2)}}
 setInterval(updateNextHandTimer,250);
 
-let landscapeMode=false;
-async function setLandscapeMode(enabled){
- const root=$('tableScreen'),button=$('toggleLandscape');
- if(enabled){
-  try{if(!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen()}catch(e){toast('Full-screen mode is not available in this browser.')}
-  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){toast('Rotate your device to landscape for the wide table view.')}
-  landscapeMode=true;document.body.classList.add('landscape-fullscreen');if(button)button.textContent='EXIT LANDSCAPE';
- }else{
-  try{screen.orientation?.unlock?.()}catch(e){}
-  try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen()}catch(e){}
-  landscapeMode=false;document.body.classList.remove('landscape-fullscreen');if(button)button.textContent='LANDSCAPE / FULL SCREEN';
- }
-}
-$('toggleLandscape')?.addEventListener('click',()=>setLandscapeMode(!landscapeMode));
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&landscapeMode){landscapeMode=false;document.body.classList.remove('landscape-fullscreen');$('toggleLandscape').textContent='LANDSCAPE / FULL SCREEN';try{screen.orientation?.unlock?.()}catch(e){}}});
-screen.orientation?.addEventListener?.('change',()=>{if(!landscapeMode)$('tableScreen')?.classList.remove('landscape-fullscreen')});
+// The table is responsive to the device's natural orientation. Never lock or force rotation.
+window.addEventListener('resize',()=>{if(state&&!$('tableScreen').classList.contains('hidden'))render()});
+window.addEventListener('orientationchange',()=>{if(state&&!$('tableScreen').classList.contains('hidden'))render()});
