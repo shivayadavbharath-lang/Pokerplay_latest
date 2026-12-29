@@ -865,3 +865,60 @@ body.player-table-mode .pp-game-tools{display:none!important}
 
 /* Player-avatar reconnect countdown ring: green for 60s, red for final 15s. */
 .avatar-wrap{position:relative;display:inline-flex;width:clamp(40px,4.8vw,68px);height:clamp(40px,4.8vw,68px);align-items:center;justify-content:center;margin:0 auto 3px}.avatar-wrap .avatar{width:100%!important;height:100%!important}.avatar-wrap[data-disconnect-deadline]:before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#29dc69 calc(var(--disconnect-progress,1)*1turn),#42484a 0);padding:4px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 5px #20d96b99);z-index:5;pointer-events:none}.avatar-wrap.disconnect-red:before{background:conic-gradient(#ff3030 calc(var(--disconnect-progress,1)*1turn),#42484a 0);filter:drop-shadow(0 0 7px #ff2424cc);animation:disconnect-pulse .65s infinite alternate}.disconnect-countdown{position:absolute;z-index:6;left:50%;bottom:-13px;transform:translateX(-50%);padding:2px 5px;border-radius:8px;background:#087a38;color:white;font-size:9px;font-weight:900;white-space:nowrap;box-shadow:0 1px 5px #000b}.disconnect-red .disconnect-countdown{background:#b4141c;color:white}@keyframes disconnect-pulse{from{opacity:.75}to{opacity:1}}@media(orientation:portrait){.avatar-wrap{width:34px;height:34px}.avatar-wrap[data-disconnect-deadline]:before{inset:-5px;padding:3px}.disconnect-countdown{font-size:8px;bottom:-12px}}
+
+
+/* PokerPlay Premium table refresh — layered casino felt, clearer player stations and touch-first controls */
+body.player-table-mode{background:radial-gradient(ellipse at 50% 18%,#20362e 0%,#0b1412 58%,#050908 100%);color:#f5f0e4}
+body.player-table-mode #tableScreen{background:transparent}
+.pp-gamebar{background:linear-gradient(180deg,#17241f 0%,#09110e 100%);border-bottom:1px solid #9d7a3d;box-shadow:0 5px 22px #0009;color:#f6e7c2}
+.pp-brand{letter-spacing:.035em;text-shadow:0 2px 10px #000}
+.pp-brand span{color:#e7c46e;text-shadow:0 0 12px #d7a94f66}
+.pp-stat{background:linear-gradient(180deg,#24362e,#101a16);border:1px solid #79613a;border-radius:10px;box-shadow:inset 0 1px #ffffff18,0 2px 8px #0008;color:#ead9ad}
+.pp-stat b{color:#fff4d4;font-variant-numeric:tabular-nums}
+.pp-menu{border:1px solid #9b7943;border-radius:10px;background:linear-gradient(145deg,#26372e,#101713);color:#f4d98f;box-shadow:0 3px 10px #0008}
+.felt-wrap{background:linear-gradient(145deg,#bd9958 0%,#5b3e1c 14%,#d6b56f 26%,#674821 38%,#c6a15c 52%,#4a3219 70%,#b28b4d 100%);border:1px solid #e0c17d;box-shadow:0 14px 34px #000b,inset 0 1px 2px #fff8;border-radius:34px;padding:12px}
+.felt{position:relative;overflow:visible;border:10px solid #20201b;border-radius:48% / 42%;background:radial-gradient(ellipse at 50% 42%,#176a43 0%,#105235 48%,#083722 78%,#062a1b 100%);box-shadow:inset 0 0 0 2px #c6a35e,inset 0 0 0 7px #09291b,inset 0 18px 50px #ffffff0b,0 7px 16px #000b}
+.felt:before{content:"";position:absolute;inset:8px;border:1px solid #d6b66b55;border-radius:inherit;pointer-events:none}
+.felt-logo{color:#f4dfaa;text-shadow:0 2px 7px #001b10;letter-spacing:.16em;opacity:.62}
+.felt-logo b{color:#f2cf79}
+.pot-area{background:linear-gradient(180deg,#092c1dce,#041d14d9);border:1px solid #b28d4d88;border-radius:16px;padding:7px 22px;box-shadow:0 4px 14px #001b10}
+.pot-area span{color:#e6d2a1;letter-spacing:.12em}
+.pot-area strong{color:#fff0c5;text-shadow:0 2px 8px #000;font-variant-numeric:tabular-nums}
+.playing-card{border:1px solid #e8e4d8;border-radius:7px;background:linear-gradient(145deg,#fff 0%,#f4f0e7 100%);box-shadow:0 5px 12px #00160e99,0 1px 2px #fff inset;font-weight:900}
+.mini-card-back{border:1px solid #e3c77d;border-radius:5px;background:repeating-linear-gradient(45deg,#123e30 0 4px,#1e6249 4px 7px);box-shadow:0 3px 7px #00140e}
+.seat{backdrop-filter:blur(5px);border:1px solid #c3a36c;background:linear-gradient(180deg,#28332e 0%,#0b100e 88%);box-shadow:0 10px 18px #000d,inset 0 1px 0 #ffffff35,inset 0 -2px 0 #000}
+.seat.acting{border-color:#f1cf79;box-shadow:0 0 0 2px #e7bd5a88,0 0 20px #e5bb5b66,0 10px 18px #000d}
+.seat.me{border-color:#65d99b;box-shadow:0 0 0 2px #36b87866,0 10px 18px #000d}
+.seat .player-name{color:#f7e9c8;text-shadow:0 1px 4px #000;font-weight:800;letter-spacing:.025em}
+.seat .stack{color:#fff;font-variant-numeric:tabular-nums;font-weight:900;text-shadow:0 1px 4px #000}
+.seat .seat-status{color:#f4d17a;font-weight:900;text-shadow:0 1px 4px #000}
+.seat.empty-seat{background:linear-gradient(180deg,#173c2cdd,#081b13ee);border:1px dashed #9ac8a2;box-shadow:0 8px 14px #0008}
+.seat.empty-seat .player-name{color:#b6d8c0}
+.dealer-button{display:grid;place-items:center;color:#30200a;font-weight:1000;text-shadow:0 1px #fff7}
+.bottom-panel{background:linear-gradient(145deg,#18241f,#080e0c);border:1px solid #9a7945;border-radius:18px;box-shadow:0 8px 24px #000b,inset 0 1px #ffffff18;color:#f4ead1}
+.my-hand{background:#0b1712;border:1px solid #51664f;border-radius:12px;padding:9px}
+.section-tag,.turn-label{color:#e8ca7c;font-weight:900;letter-spacing:.1em}
+.action-button{border:1px solid #ffffff30;border-radius:11px;box-shadow:0 4px 9px #0008,inset 0 1px #ffffff28;font-weight:900;letter-spacing:.04em}
+.action-button:disabled{opacity:.32;filter:saturate(.45)}
+.action-button.fold{background:linear-gradient(180deg,#5d626a,#24282d);border-color:#7c838d}
+.action-button:not(.fold):not(.gold):not(.allin){background:linear-gradient(180deg,#218a67,#0b4b37);border-color:#56b88c}
+.action-button.gold{background:linear-gradient(180deg,#f1d27e,#a97827);border-color:#f6df9d;color:#211708}
+.action-button.allin{background:linear-gradient(180deg,#dc4247,#74151d);border-color:#ff8d8d}
+.pot-preset{background:linear-gradient(180deg,#1c3027,#0c1712);border-color:#7d704f;color:#f5dfa5;box-shadow:inset 0 1px #ffffff1c,0 2px 5px #0008}
+.pot-preset:active{transform:translateY(1px);background:#294d3a}
+.bet-entry input{background:#07110d!important;border:1px solid #8a754c!important;color:#fff3d2!important;border-radius:9px}
+.table-message{color:#f5e6bf;text-shadow:0 2px 5px #001b10;font-weight:800}
+.disconnect-countdown{min-width:27px;text-align:center;font-variant-numeric:tabular-nums}
+@media(orientation:portrait){
+ body.player-table-mode #tableScreen{padding-bottom:env(safe-area-inset-bottom)}
+ .felt-wrap{border-radius:25px;padding:8px;margin-top:7px}
+ .felt{border-width:7px;border-radius:46% / 38%}
+ .seat{border-radius:11px}
+ .bottom-panel{border-radius:14px}
+ .my-hand{padding:6px}
+ .action-button{border-radius:9px}
+}
+@media(orientation:landscape){
+ .felt-wrap{border-radius:38px}
+ .bottom-panel{border-radius:15px}
+}
