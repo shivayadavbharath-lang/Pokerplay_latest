@@ -2,7 +2,9 @@ const socket=io({autoConnect:false});let state=null,myId=null,sessionToken=null,
 const $=id=>document.getElementById(id);
 async function enterGameFullscreen(){const target=document.documentElement;if(document.fullscreenElement)return true;try{if(target.requestFullscreen){await target.requestFullscreen({navigationUI:'hide'});return true}toast('This browser does not support in-page full screen. Use Chrome menu → Add to Home screen for an app-like view.');return false}catch(e){toast('Tap Full Screen again to allow the browser to hide its controls.');return false}}
 async function exitGameFullscreen(){try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen()}catch(e){}}
-document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('native-game-fullscreen',!!document.fullscreenElement)});
+function syncFullscreenMenu(){const item=document.querySelector('[data-menu-action="fullscreen"]');if(item)item.textContent=document.fullscreenElement?'EXIT FULL SCREEN':'FULL SCREEN';const headerButton=$('enterFullscreen');if(headerButton)headerButton.textContent=document.fullscreenElement?'EXIT FULL SCREEN':'FULL SCREEN'}
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('native-game-fullscreen',!!document.fullscreenElement);syncFullscreenMenu()});
+syncFullscreenMenu();
 const SESSION_KEY='pokerpro.play.session.v2';if(accessToken)$('authScreen').classList.add('hidden');
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{return null}}
@@ -51,7 +53,7 @@ document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>socket.emit(
 const ppMenu=$('ppMenu'),ppMenuPanel=$('ppMenuPanel');
 function closeTableMenu(){if(!ppMenuPanel)return;ppMenuPanel.classList.add('hidden');ppMenu?.setAttribute('aria-expanded','false')}
 ppMenu?.addEventListener('click',e=>{e.stopPropagation();const opening=ppMenuPanel.classList.contains('hidden');ppMenuPanel.classList.toggle('hidden',!opening);ppMenu.setAttribute('aria-expanded',String(opening))});
-ppMenuPanel?.addEventListener('click',e=>{const item=e.target.closest('[data-menu-action]');if(!item)return;const action=item.dataset.menuAction;closeTableMenu();if(action==='table-info'){toast(($('tableName')?.textContent||'Table')+' · '+(state?.maxPlayers||10)+' seats · '+(state?.variant||'Texas'));return}const targets={invite:'invitePlayers',copy:'copyCode',fullscreen:'enterFullscreen','switch-role':'switchRoleFromTable','close-table':'closeTable',leave:'leave'};const target=$(targets[action]);if(target&&!target.disabled&&!target.classList.contains('hidden'))target.click()});
+ppMenuPanel?.addEventListener('click',e=>{const item=e.target.closest('[data-menu-action]');if(!item)return;const action=item.dataset.menuAction;closeTableMenu();if(action==='table-info'){toast(($('tableName')?.textContent||'Table')+' · '+(state?.maxPlayers||10)+' seats · '+(state?.variant||'Texas'));return}if(action==='fullscreen'){if(document.fullscreenElement)exitGameFullscreen();else enterGameFullscreen();return}const targets={invite:'invitePlayers',copy:'copyCode','switch-role':'switchRoleFromTable','close-table':'closeTable',leave:'leave'};const target=$(targets[action]);if(target&&!target.disabled&&!target.classList.contains('hidden'))target.click()});
 document.addEventListener('click',e=>{if(ppMenuPanel&&!ppMenuPanel.classList.contains('hidden')&&!ppMenuPanel.contains(e.target)&&e.target!==ppMenu)closeTableMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTableMenu()});
 
