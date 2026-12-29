@@ -847,3 +847,13 @@ body.native-game-fullscreen.player-table-mode .app-shell{height:100dvh!important
 .seat-cards{z-index:4}
 @media(orientation:portrait){.seat{width:80px;padding:4px 3px 5px}.seat .chair-back{top:-24%;height:65%;border-width:2px}.seat.empty-seat .avatar{background:#173a2a;color:#9ac9a8}}
 @media(orientation:landscape){.seat{width:clamp(112px,12vw,168px)}.seat .chair-back{top:-34%;height:82%}}
+
+.pp-menu{cursor:pointer;position:relative;z-index:35;min-width:44px;min-height:42px;display:grid;place-items:center}
+.pp-menu:focus-visible,.pp-menu-panel button:focus-visible{outline:2px solid #e5c36e;outline-offset:2px}
+.pp-menu-panel{position:absolute;z-index:60;right:12px;top:62px;width:min(250px,calc(100vw - 32px));padding:8px;background:linear-gradient(155deg,#171b20,#080a0d);border:1px solid #a98745;border-radius:14px;box-shadow:0 14px 34px #000c;display:flex;flex-direction:column;gap:5px}
+.pp-menu-panel.hidden{display:none}
+.pp-menu-panel button{width:100%;text-align:left;border:1px solid #343a40;border-radius:9px;background:#111820;color:#f4e3b2;padding:12px 13px;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}
+.pp-menu-panel button:active{background:#26352e}
+.pp-menu-panel button.danger{color:#ffb2a8;border-color:#68413c}
+.pp-menu-panel .owner-menu-item.hidden{display:none}
+@media(orientation:portrait){.pp-menu-panel{top:58px;right:8px}}
