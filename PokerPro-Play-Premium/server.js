@@ -25,9 +25,9 @@ function id(){return crypto.randomUUID()} function token(){return crypto.randomB
 function deck(){let a=[];for(const s of SUITS)for(const r of RANKS)a.push(r+s);for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function playerBySocket(room,socket){return room.players.find(p=>p.socketId===socket.id)}
 function cancelDisconnectGrace(r,p){const key=r.code+':'+p.id, timer=disconnectTimers.get(key);if(timer)clearTimeout(timer);disconnectTimers.delete(key);p.disconnectedAt=null;p.disconnectDeadline=null}
-function scheduleDisconnectGrace(r,p){
+function scheduleDisconnectGrace(r,p,delay=DISCONNECT_GRACE_MS){
  const key=r.code+':'+p.id,old=disconnectTimers.get(key);if(old)clearTimeout(old);
- p.disconnectedAt=new Date().toISOString();p.disconnectDeadline=Date.now()+DISCONNECT_GRACE_MS;p.status='disconnected';
+ p.disconnectedAt=new Date().toISOString();p.disconnectDeadline=p.disconnectDeadline||Date.now()+delay;p.status='disconnected';
  const timer=setTimeout(async()=>{
   disconnectTimers.delete(key);
   if(rooms.get(r.code)!==r||p.socketId||!p.disconnectedAt)return;
@@ -48,9 +48,10 @@ function scheduleDisconnectGrace(r,p){
    }
    p.disconnectDeadline=null;save();emitRoom(r);
   }catch(e){console.error('Disconnect grace expiry failed:',e.message);r.message='Could not process disconnected player timeout: '+e.message;save();emitRoom(r)}
- },DISCONNECT_GRACE_MS);
+ },Math.max(0,p.disconnectDeadline-Date.now()));
  disconnectTimers.set(key,timer);
 }
+for(const r of rooms.values())for(const p of [...(r.players||[]),...(r.waitingList||[])])if(p.disconnectedAt&&p.disconnectDeadline)scheduleDisconnectGrace(r,p,Math.max(0,p.disconnectDeadline-Date.now()));
 function roomFor(socket){let r=rooms.get(socket.data.roomCode),p=r&&r.players.find(x=>x.id===socket.data.playerId);if(r&&socket.data.playerId===r.ownerId&&r.ownerSocketId===socket.id)p=p||{id:r.ownerId,name:r.ownerName||'Owner',socketId:socket.id};if(!r||!p)throw Error('Your table session was not found. Rejoin with your saved session.');return{room:r,player:p}}
 function sendPlayer(p,event,data){if(p.socketId)io.to(p.socketId).emit(event,data)}
 function notifyOwnerPlayerLeft(r,p,reason='left the seat'){if(r.ownerSocketId)io.to(r.ownerSocketId).emit('owner:player-left',{playerName:p.name,chips:Number(p.chips)||0,clubName:r.name,code:r.code,reason,at:new Date().toISOString()});}
