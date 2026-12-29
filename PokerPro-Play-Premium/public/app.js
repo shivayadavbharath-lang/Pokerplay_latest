@@ -63,7 +63,7 @@ function cardHTML(c){
  }
  return '<div class="playing-card invalid-card">?</div>';
 }
-function render(){if(!state)return;document.body.classList.add('player-table-mode');$('landscapePrompt').classList.toggle('hidden',window.innerWidth>window.innerHeight);$('authScreen').classList.add('hidden');$('tableScreen').classList.remove('hidden');$('tableName').textContent=state.name;$('tableCode').textContent='BLINDS '+(state.smallBlind??1)+'/'+(state.bigBlind??2)+' · INVITE CODE: '+state.code;$('pot').textContent=Number(state.pot||0).toLocaleString('en-IN');$('variantLabel').textContent=state.variant+(state.gameMode==='MIXED'?' · MIXED':'');$('tableMessage').textContent=state.message;const formatLabel=state.variant==='PLO4'||state.variant==='PLO5'?'POT-LIMIT OMAHA':'NO-LIMIT TEXAS HOLD’EM';$('gameFormatLabel').textContent=formatLabel;$('community').innerHTML=state.community.map(cardHTML).join('');let me=state.players.find(p=>p.id===myId);$('myCards').innerHTML=(me?.cards||[]).map(cardHTML).join('')||'<span class="fine-print">Your cards appear when the hand starts.</span>';
+function render(){if(!state)return;document.body.classList.add('player-table-mode');$('landscapePrompt')?.classList.add('hidden');$('authScreen').classList.add('hidden');$('tableScreen').classList.remove('hidden');$('tableName').textContent=state.name;$('tableCode').textContent='BLINDS '+(state.smallBlind??1)+'/'+(state.bigBlind??2)+' · INVITE CODE: '+state.code;$('pot').textContent=Number(state.pot||0).toLocaleString('en-IN');$('variantLabel').textContent=state.variant+(state.gameMode==='MIXED'?' · MIXED':'');$('tableMessage').textContent=state.message;const formatLabel=state.variant==='PLO4'||state.variant==='PLO5'?'POT-LIMIT OMAHA':'NO-LIMIT TEXAS HOLD’EM';$('gameFormatLabel').textContent=formatLabel;$('community').innerHTML=state.community.map(cardHTML).join('');let me=state.players.find(p=>p.id===myId);$('myCards').innerHTML=(me?.cards||[]).map(cardHTML).join('')||'<span class="fine-print">Your cards appear when the hand starts.</span>';
  const owner=state.ownerId===myId;document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!owner));$('ownerQueue').classList.toggle('hidden',!owner);const ownerSeated=state.players.some(p=>p.id===myId);$('unseatOwner').classList.toggle('hidden',!owner||!ownerSeated);$('closeTable').classList.toggle('hidden',!owner);$('ownerMonitorLabel').classList.toggle('hidden',!owner||ownerSeated);
  const landscape=window.innerWidth>window.innerHeight;const pos=landscape?[[50,89],[25,84],[9,65],[9,35],[25,15],[50,11],[75,15],[91,35],[91,65],[75,84]]:[[50,88],[23,80],[12,60],[14,34],[32,12],[50,9],[68,12],[86,34],[88,60],[77,80]];
  const sorted=state.players.slice().sort((a,b)=>a.seat-b.seat);
@@ -74,5 +74,19 @@ function render(){if(!state)return;document.body.classList.add('player-table-mod
 function updateNextHandTimer(){const timer=$('nextHandTimer');if(!timer||!state)return;const funded=state.players.filter(p=>p.chips>0).length;if(state.nextHandAt&&state.phase==='showdown'){timer.textContent=`NEXT HAND STARTS IN ${Math.max(0,Math.ceil((state.nextHandAt-Date.now())/1000))}…`;timer.classList.remove('waiting')}else if(['preflop','flop','turn','river'].includes(state.phase)){timer.textContent='';timer.classList.add('hidden')}else{timer.classList.remove('hidden');timer.textContent=funded<2?'WAITING FOR 2 FUNDED PLAYERS':'READY · STARTING AUTOMATICALLY';timer.classList.toggle('waiting',funded<2)}}
 setInterval(updateNextHandTimer,250);
 
-document.getElementById('enterLandscape')?.addEventListener('click',async()=>{const root=document.getElementById('tableScreen');try{if(!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen();}catch(e){}try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}document.getElementById('landscapePrompt')?.classList.add('hidden');});
-screen.orientation?.addEventListener?.('change',()=>{if(state){document.getElementById('landscapePrompt')?.classList.toggle('hidden',window.innerWidth>window.innerHeight);}});
+let landscapeMode=false;
+async function setLandscapeMode(enabled){
+ const root=$('tableScreen'),button=$('toggleLandscape');
+ if(enabled){
+  try{if(!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen()}catch(e){toast('Full-screen mode is not available in this browser.')}
+  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){toast('Rotate your device to landscape for the wide table view.')}
+  landscapeMode=true;root.classList.add('landscape-fullscreen');if(button)button.textContent='EXIT LANDSCAPE';
+ }else{
+  try{screen.orientation?.unlock?.()}catch(e){}
+  try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen()}catch(e){}
+  landscapeMode=false;root.classList.remove('landscape-fullscreen');if(button)button.textContent='LANDSCAPE / FULL SCREEN';
+ }
+}
+$('toggleLandscape')?.addEventListener('click',()=>setLandscapeMode(!landscapeMode));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&landscapeMode){landscapeMode=false;$('tableScreen').classList.remove('landscape-fullscreen');$('toggleLandscape').textContent='LANDSCAPE / FULL SCREEN';try{screen.orientation?.unlock?.()}catch(e){}}});
+screen.orientation?.addEventListener?.('change',()=>{if(!landscapeMode)$('tableScreen')?.classList.remove('landscape-fullscreen')});
