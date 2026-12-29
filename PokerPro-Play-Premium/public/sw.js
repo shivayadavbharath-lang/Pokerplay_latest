@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokerplay-shell-v1';
+const CACHE_NAME = 'pokerplay-shell-v2';
 const APP_SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/pokerplay-192.svg', '/icons/pokerplay-512.svg'];
 
 self.addEventListener('install', event => {
