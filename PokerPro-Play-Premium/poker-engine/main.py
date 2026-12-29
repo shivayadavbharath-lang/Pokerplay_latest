@@ -123,7 +123,7 @@ def _make_game(body: CreateGame) -> dict[str, Any]:
         Automation.CARD_BURNING,
         Automation.HOLE_DEALING,
         Automation.BOARD_DEALING,
-        Automation.RUNOUT_COUNT_SELECTION,
+        # Do not automate RUNOUT_COUNT_SELECTION: cash-game players must vote.
         Automation.HOLE_CARDS_SHOWING_OR_MUCKING,
         Automation.HAND_KILLING,
         Automation.CHIPS_PUSHING,
