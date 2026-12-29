@@ -98,6 +98,58 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(final["pot"], 0)
         self.assertEqual(sum(final["stacks"]), 1995)
 
+    def _put_two_players_all_in(self, table_id):
+        self.create("TEXAS", table_id)
+        game = main._games[table_id]
+        for _ in range(2):
+            actor = game["state"].actor_index
+            self.assertIsNotNone(actor)
+            main.player_action(
+                table_id,
+                main.PlayerAction(player_id=game["player_ids"][actor], action="allin"),
+                x_engine_key="test-engine-key",
+            )
+        pending = main._snapshot(game)
+        self.assertTrue(pending["runout_count_selection_pending"])
+        self.assertEqual(set(pending["runout_selector_ids"]), set(game["player_ids"]))
+        return game, pending["runout_selector_ids"]
+
+    def test_players_can_vote_to_run_it_once(self):
+        table_id = "run-it-once"
+        game, selectors = self._put_two_players_all_in(table_id)
+        first = main.runout_vote(
+            table_id, main.RunoutVote(player_id=selectors[0], runout_count=1),
+            x_engine_key="test-engine-key",
+        )
+        self.assertTrue(first["runout_count_selection_pending"])
+        final = main.runout_vote(
+            table_id, main.RunoutVote(player_id=selectors[1], runout_count=1),
+            x_engine_key="test-engine-key",
+        )
+        self.assertFalse(final["status"])
+        self.assertFalse(final["runout_count_selection_pending"])
+        self.assertEqual(final["board_count"], 1)
+        self.assertEqual(len(final["boards"]), 1)
+        self.assertEqual(len(final["boards"][0]), 5)
+        self.assertEqual(sum(final["stacks"]), 1995)
+
+    def test_disagreeing_runout_votes_fall_back_to_once(self):
+        table_id = "runout-disagreement"
+        game, selectors = self._put_two_players_all_in(table_id)
+        main.runout_vote(
+            table_id, main.RunoutVote(player_id=selectors[0], runout_count=2),
+            x_engine_key="test-engine-key",
+        )
+        final = main.runout_vote(
+            table_id, main.RunoutVote(player_id=selectors[1], runout_count=1),
+            x_engine_key="test-engine-key",
+        )
+        self.assertFalse(final["status"])
+        self.assertEqual(final["board_count"], 1)
+        self.assertEqual(len(final["boards"]), 1)
+        self.assertEqual(len(final["boards"][0]), 5)
+        self.assertEqual(sum(final["stacks"]), 1995)
+
     def test_pokerkit_state_is_pickle_serializable_for_postgres_storage(self):
         self.create("PLO5", "pickle-test")
         original = main._games["pickle-test"]
