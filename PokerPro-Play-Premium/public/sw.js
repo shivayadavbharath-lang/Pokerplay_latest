@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pokerplay-shell-v2';
-const APP_SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/pokerplay-192.svg', '/icons/pokerplay-512.svg'];
+const CACHE_NAME = 'pokerplay-shell-v3';
+const APP_SHELL = ['/', '/style.css?v=adffcfe', '/app.js?v=adffcfe', '/manifest.webmanifest', '/icons/pokerplay-192.svg', '/icons/pokerplay-512.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -19,6 +19,13 @@ self.addEventListener('fetch', event => {
       if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put('/', response.clone()));
       return response;
     }).catch(() => caches.match('/')));
+    return;
+  }
+  if (url.pathname === '/style.css' || url.pathname === '/app.js') {
+    event.respondWith(fetch(request).then(response => {
+      if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+      return response;
+    }).catch(() => caches.match(request)));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
