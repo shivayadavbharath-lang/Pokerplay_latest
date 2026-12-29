@@ -48,6 +48,13 @@ function updateBettingControls(){const pot=Number(state?.pot||0),minRaise=Number
 document.querySelectorAll('[data-pot-pct]').forEach(b=>b.addEventListener('click',()=>applyPotPreset(Number(b.dataset.potPct))));
 $('betAmount').addEventListener('input',()=>{selectedPotPercent=null;updateBettingControls()});
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>socket.emit('action',{type:b.dataset.action,amount:$('betAmount').value}));
+const ppMenu=$('ppMenu'),ppMenuPanel=$('ppMenuPanel');
+function closeTableMenu(){if(!ppMenuPanel)return;ppMenuPanel.classList.add('hidden');ppMenu?.setAttribute('aria-expanded','false')}
+ppMenu?.addEventListener('click',e=>{e.stopPropagation();const opening=ppMenuPanel.classList.contains('hidden');ppMenuPanel.classList.toggle('hidden',!opening);ppMenu.setAttribute('aria-expanded',String(opening))});
+ppMenuPanel?.addEventListener('click',e=>{const item=e.target.closest('[data-menu-action]');if(!item)return;const action=item.dataset.menuAction;closeTableMenu();if(action==='table-info'){toast(($('tableName')?.textContent||'Table')+' · '+(state?.maxPlayers||10)+' seats · '+(state?.variant||'Texas'));return}const targets={invite:'invitePlayers',copy:'copyCode',fullscreen:'enterFullscreen','switch-role':'switchRoleFromTable','close-table':'closeTable',leave:'leave'};const target=$(targets[action]);if(target&&!target.disabled&&!target.classList.contains('hidden'))target.click()});
+document.addEventListener('click',e=>{if(ppMenuPanel&&!ppMenuPanel.classList.contains('hidden')&&!ppMenuPanel.contains(e.target)&&e.target!==ppMenu)closeTableMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTableMenu()});
+
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cardHTML(c){
  if(c==null||c==='')return '';
