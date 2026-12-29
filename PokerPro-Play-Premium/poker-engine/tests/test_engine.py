@@ -58,6 +58,46 @@ class PokerKitEngineTests(unittest.TestCase):
                 self.assertTrue(all(stack >= 0 for stack in result["stacks"]))
                 self.assertEqual(main._game_class(variant).hole_dealing_count, expected_hole_cards)
 
+    def test_players_can_vote_to_run_it_twice(self):
+        table_id = "run-it-twice"
+        self.create("TEXAS", table_id)
+        game = main._games[table_id]
+        state = game["state"]
+        first = game["player_ids"][state.actor_index]
+        main.player_action(
+            table_id,
+            main.PlayerAction(player_id=first, action="allin"),
+            x_engine_key="test-engine-key",
+        )
+        state = game["state"]
+        second = game["player_ids"][state.actor_index]
+        main.player_action(
+            table_id,
+            main.PlayerAction(player_id=second, action="allin"),
+            x_engine_key="test-engine-key",
+        )
+        pending = main._snapshot(game)
+        self.assertTrue(pending["runout_count_selection_pending"])
+        selectors = list(pending["runout_selector_ids"])
+        self.assertEqual(set(selectors), set(game["player_ids"]))
+        first_vote = main.runout_vote(
+            table_id,
+            main.RunoutVote(player_id=selectors[0], runout_count=2),
+            x_engine_key="test-engine-key",
+        )
+        self.assertTrue(first_vote["runout_count_selection_pending"])
+        final = main.runout_vote(
+            table_id,
+            main.RunoutVote(player_id=selectors[1], runout_count=2),
+            x_engine_key="test-engine-key",
+        )
+        self.assertFalse(final["status"])
+        self.assertFalse(final["runout_count_selection_pending"])
+        self.assertEqual(final["board_count"], 2)
+        self.assertEqual([len(board) for board in final["boards"]], [5, 5])
+        self.assertEqual(final["pot"], 0)
+        self.assertEqual(sum(final["stacks"]), 1995)
+
     def test_pokerkit_state_is_pickle_serializable_for_postgres_storage(self):
         self.create("PLO5", "pickle-test")
         original = main._games["pickle-test"]
