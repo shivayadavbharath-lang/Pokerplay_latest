@@ -228,20 +228,54 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     assert.ok(persistedRoom.nextHandAt, 'next-hand countdown should persist');
     assert.equal(Object.prototype.hasOwnProperty.call(persistedRoom, 'nextHandTimer'), false, 'runtime timer must not be serialized');
 
-    const rakePromise = waitForEvent(ownerSocket, 'rake:report:data', data => data.entries.length === 1);
+    // Let the automatic next-hand timer start hand 2, then complete it too.
+    // This verifies the owner report returns every completed hand for one table,
+    // not merely the most recent engine game.
+    const secondHandPromise = waitForEvent(
+      ownerSocket,
+      'table:state',
+      next => next.phase === 'preflop' && next.handNumber === 2,
+      15000,
+    );
+    state = await secondHandPromise;
+    let secondHandActions = 0;
+    while (state.phase !== 'showdown' && secondHandActions < 20) {
+      const previous = state;
+      const nextStatePromise = waitForEvent(
+        ownerSocket,
+        'table:state',
+        next => next.phase === 'showdown' || next.phase !== previous.phase || next.turnId !== previous.turnId,
+        10000,
+      );
+      const actor = state.turnId === ownerSession.playerId ? ownerSocket : playerSocket;
+      const actorPlayer = state.players.find(player => player.id === state.turnId);
+      assert.ok(actorPlayer, 'second-hand actor must exist in the table state');
+      actor.emit('action', {
+        type: Number(actorPlayer.bet) < Number(state.currentBet) ? 'call' : 'check',
+      });
+      state = await nextStatePromise;
+      secondHandActions += 1;
+    }
+    assert.equal(state.phase, 'showdown', 'second hand did not reach showdown for ' + variant);
+    assert.equal(state.handNumber, 2);
+
+    const rakePromise = waitForEvent(ownerSocket, 'rake:report:data', data => data.entries.length === 2);
     ownerSocket.emit('rake:report');
     const rake = await rakePromise;
-    assert.equal(rake.total, 0, 'a 5% rake on this small blind-only pot rounds down to zero');
     assert.equal(rake.source, 'postgres', 'owner rake report must be read from PostgreSQL, not room memory or local JSON');
-    assert.equal(rake.entries[0].variant, variant);
-    assert.ok(Number.isFinite(rake.entries[0].pot), 'the durable ledger must retain the completed hand pot');
+    assert.deepEqual(rake.entries.map(entry => entry.hand), [1, 2], 'owner report must include each completed hand in order');
+    assert.ok(rake.entries.every(entry => entry.variant === variant));
+    assert.ok(rake.entries.every(entry => Number.isFinite(entry.pot) && Number.isFinite(entry.rake)));
+    assert.equal(rake.total, rake.entries.reduce((sum, entry) => sum + entry.rake, 0));
 
     const closePromise = waitForEvent(ownerSocket, 'table:closed:report', report => report.code === ownerSession.code);
     ownerSocket.emit('club:close');
     const report = await closePromise;
-    assert.equal(report.totalRake, 0);
-    assert.equal(report.rakeLedger.length, 1, 'closed-table report must include the persisted hand ledger');
+    assert.equal(report.totalRake, rake.total);
+    assert.equal(report.rakeLedger.length, 2, 'closed-table report must include every persisted completed hand');
+    assert.deepEqual(report.rakeLedger.map(entry => entry.hand), [1, 2]);
     assert.equal(report.rakeLedger[0].variant, variant);
+    assert.equal(report.rakeLedger[1].variant, variant);
   } finally {
     ownerSocket.disconnect();
     playerSocket.disconnect();
