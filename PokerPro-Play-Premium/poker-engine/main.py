@@ -116,6 +116,16 @@ def _ensure_schema(conn: psycopg.Connection) -> None:
     )
     conn.execute("CREATE INDEX IF NOT EXISTS pokerkit_rake_owner_table_idx ON pokerkit_rake_ledger (owner_phone, room_code, created_at)")
 
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS poker_player_profiles (
+            player_phone TEXT PRIMARY KEY,
+            nickname TEXT NOT NULL,
+            avatar_data TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS poker_player_profiles_nickname_ci_idx ON poker_player_profiles (LOWER(nickname))")
+
     # Separate, append-only virtual-chip wallet ledger. Existing rake/game tables are untouched.
     conn.execute("""
         CREATE TABLE IF NOT EXISTS poker_wallet_accounts (
@@ -403,6 +413,49 @@ def get_rake_ledger(
     entries = [{"handId": row[0], "hand": int(row[1]), "variant": row[2], "pot": int(row[3]), "rake": int(row[4]), "at": row[5].isoformat()} for row in rows]
     return {"ownerPhone": owner_phone, "roomCode": room_code, "handCount": len(entries), "total": sum(item["rake"] for item in entries), "entries": entries, "source": "postgres"}
 
+
+
+class PlayerProfile(BaseModel):
+    player_phone: str = Field(min_length=8, max_length=20)
+    nickname: str = Field(min_length=3, max_length=20)
+    avatar: str | None = Field(default=None, max_length=140000)
+
+
+@app.get("/profile/{player_phone}")
+def player_profile_get(player_phone: str, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    phone = "".join(ch for ch in player_phone if ch.isdigit())
+    if len(phone) < 8:
+        raise HTTPException(status_code=400, detail="Valid player phone is required")
+    with _connect() as conn:
+        _ensure_schema(conn)
+        row = conn.execute("SELECT nickname, avatar_data FROM poker_player_profiles WHERE player_phone = %s", (phone,)).fetchone()
+    return {"phone": phone, "nickname": row[0] if row else None, "avatar": row[1] if row else None}
+
+
+@app.post("/profile")
+def player_profile_save(body: PlayerProfile, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    phone = "".join(ch for ch in body.player_phone if ch.isdigit())
+    nickname = " ".join(body.nickname.strip().split())
+    if len(phone) < 8 or len(nickname) < 3:
+        raise HTTPException(status_code=400, detail="Valid player phone and nickname are required")
+    avatar = body.avatar or None
+    if avatar and (not avatar.startswith(("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")) or len(avatar) > 140000):
+        raise HTTPException(status_code=400, detail="Invalid or oversized player photo")
+    with _connect() as conn:
+        _ensure_schema(conn)
+        try:
+            conn.execute(
+                "INSERT INTO poker_player_profiles (player_phone,nickname,avatar_data) VALUES (%s,%s,%s) ON CONFLICT (player_phone) DO NOTHING",
+                (phone, nickname, avatar),
+            )
+        except psycopg.errors.UniqueViolation:
+            raise HTTPException(status_code=409, detail="That nickname is already taken. Choose another.")
+        row = conn.execute("SELECT nickname, avatar_data FROM poker_player_profiles WHERE player_phone = %s", (phone,)).fetchone()
+    if row[0].casefold() != nickname.casefold():
+        raise HTTPException(status_code=409, detail="A nickname is already saved for this mobile number.")
+    return {"ok": True, "phone": phone, "nickname": row[0], "avatar": row[1]}
 
 
 class WalletEntry(BaseModel):
