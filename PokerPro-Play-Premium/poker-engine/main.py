@@ -56,6 +56,10 @@ class CreateGame(BaseModel):
     stacks: list[int] = Field(min_length=2, max_length=10)
     small_blind: int = Field(default=25, ge=1)
     big_blind: int = Field(default=50, ge=2)
+    owner_phone: str = Field(default="", max_length=40)
+    room_code: str = Field(default="", max_length=100)
+    owner_id: str = Field(default="", max_length=100)
+    hand_number: int = Field(default=0, ge=0)
 
 
 class RunoutVote(BaseModel):
@@ -95,6 +99,22 @@ def _ensure_schema(conn: psycopg.Connection) -> None:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS pokerkit_rake_ledger (
+            table_id TEXT PRIMARY KEY,
+            owner_phone TEXT NOT NULL,
+            room_code TEXT NOT NULL,
+            owner_id TEXT NOT NULL DEFAULT '',
+            hand_number INTEGER NOT NULL,
+            variant TEXT NOT NULL,
+            gross_pot BIGINT NOT NULL,
+            rake BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS pokerkit_rake_owner_table_idx ON pokerkit_rake_ledger (owner_phone, room_code, created_at)")
 
 
 def _db_load(conn: psycopg.Connection, table_id: str, *, for_update: bool) -> dict[str, Any] | None:
@@ -145,6 +165,10 @@ def _make_game(body: CreateGame) -> dict[str, Any]:
         "id": secrets.token_urlsafe(18),
         "table_id": body.table_id,
         "variant": body.variant,
+        "owner_phone": body.owner_phone,
+        "room_code": body.room_code,
+        "owner_id": body.owner_id,
+        "hand_number": body.hand_number,
         "player_ids": list(body.player_ids),
         "starting_stacks": list(body.stacks),
         "runout_votes": {},
@@ -246,6 +270,26 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _record_completed_hand_rake(conn: psycopg.Connection, game: dict[str, Any]) -> None:
+    """Write one immutable owner-linked rake row in the same transaction as hand state."""
+    owner_phone = str(game.get("owner_phone") or "").strip()
+    room_code = str(game.get("room_code") or "").strip()
+    if not owner_phone or not room_code:
+        raise RuntimeError("Owner and table metadata are required before recording rake")
+    snapshot = _snapshot(game)
+    conn.execute(
+        """
+        INSERT INTO pokerkit_rake_ledger
+            (table_id, owner_phone, room_code, owner_id, hand_number, variant, gross_pot, rake)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (table_id) DO NOTHING
+        """,
+        (game["table_id"], owner_phone, room_code, str(game.get("owner_id") or ""),
+         int(game.get("hand_number") or 0), game["variant"],
+         int(snapshot.get("gross_pot") or 0), int(snapshot.get("rake_total") or 0)),
+    )
+
+
 def _game_class(variant: str):
     if variant == "TEXAS":
         return NoLimitTexasHoldem
@@ -308,6 +352,31 @@ def initialize_persistence() -> None:
     if _DATABASE_URL:
         with _connect() as conn:
             _ensure_schema(conn)
+
+
+@app.get("/rake-ledger")
+def get_rake_ledger(
+    owner_phone: str,
+    room_code: str | None = None,
+    x_engine_key: str | None = Header(default=None),
+) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    if not _DATABASE_URL:
+        raise HTTPException(status_code=503, detail="PostgreSQL rake ledger is not configured")
+    with _connect() as conn:
+        _ensure_schema(conn)
+        if room_code:
+            rows = conn.execute(
+                "SELECT hand_number, variant, gross_pot, rake, created_at FROM pokerkit_rake_ledger WHERE owner_phone = %s AND room_code = %s ORDER BY created_at, hand_number",
+                (owner_phone, room_code),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT hand_number, variant, gross_pot, rake, created_at FROM pokerkit_rake_ledger WHERE owner_phone = %s ORDER BY created_at, hand_number",
+                (owner_phone,),
+            ).fetchall()
+    entries = [{"hand": int(row[0]), "variant": row[1], "pot": int(row[2]), "rake": int(row[3]), "at": row[4].isoformat()} for row in rows]
+    return {"ownerPhone": owner_phone, "roomCode": room_code, "total": sum(item["rake"] for item in entries), "entries": entries, "source": "postgres"}
 
 
 @app.get("/health")
@@ -397,7 +466,10 @@ def player_action(
                 game = _db_load(conn, table_id, for_update=True)
                 if not game:
                     raise HTTPException(status_code=404, detail="PokerKit game not found")
+                was_active = bool(game["state"].status)
                 result = _apply_player_action(game, body)
+                if was_active and not game["state"].status:
+                    _record_completed_hand_rake(conn, game)
                 conn.execute(
                     f"UPDATE {_TABLE} SET state = %s, updated_at = NOW() WHERE table_id = %s",
                     (pickle.dumps(game, protocol=pickle.HIGHEST_PROTOCOL), table_id),
