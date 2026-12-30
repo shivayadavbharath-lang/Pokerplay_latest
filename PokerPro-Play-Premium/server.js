@@ -145,7 +145,7 @@ app.get('/api/owner/players',async(req,res)=>{
  try{
   const [directory,sockets]=await Promise.all([walletCall('/profiles'),io.fetchSockets()]);
   const online=new Set(sockets.filter(x=>x.data.authUser?.activeRole==='player').map(x=>normalizedPhone(x.data.authUser.phone)));
-  const players=(directory.players||[]).map(p=>({phone:p.phone,nickname:p.nickname,avatar:p.avatar||null,balance:Number(p.balance)||0,online:online.has(normalizedPhone(p.phone))}));
+  const players=(directory.players||[]).map(p=>{const sessions=closedSessions.flatMap(session=>(session.players||[]).filter(x=>normalizedPhone(x.phone)===normalizedPhone(p.phone)));return{phone:p.phone,nickname:p.nickname,avatar:p.avatar||null,balance:Number(p.balance)||0,online:online.has(normalizedPhone(p.phone)),completedHours:sessions.reduce((n,x)=>n+(Number(x.completedHours)||0),0),rakebackChips:sessions.reduce((n,x)=>n+(Number(x.rakebackChips)||0),0)}});
   res.json({players});
  }catch(e){res.status(503).json({error:'Could not load registered players: '+e.message})}
 });
