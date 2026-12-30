@@ -116,6 +116,31 @@ def _ensure_schema(conn: psycopg.Connection) -> None:
     )
     conn.execute("CREATE INDEX IF NOT EXISTS pokerkit_rake_owner_table_idx ON pokerkit_rake_ledger (owner_phone, room_code, created_at)")
 
+    # Separate, append-only virtual-chip wallet ledger. Existing rake/game tables are untouched.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS poker_wallet_accounts (
+            player_phone TEXT PRIMARY KEY,
+            balance BIGINT NOT NULL DEFAULT 0 CHECK (balance >= 0),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS poker_wallet_ledger (
+            id BIGSERIAL PRIMARY KEY,
+            transaction_id TEXT NOT NULL UNIQUE,
+            player_phone TEXT NOT NULL,
+            actor_phone TEXT NOT NULL,
+            entry_type TEXT NOT NULL CHECK (entry_type IN ('CREDIT','TABLE_BUYIN','TABLE_REFUND')),
+            amount BIGINT NOT NULL CHECK (amount > 0),
+            balance_after BIGINT NOT NULL CHECK (balance_after >= 0),
+            table_id TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS poker_wallet_ledger_player_idx ON poker_wallet_ledger (player_phone, created_at DESC)")
+
+
 
 def _db_load(conn: psycopg.Connection, table_id: str, *, for_update: bool) -> dict[str, Any] | None:
     suffix = " FOR UPDATE" if for_update else ""
@@ -377,6 +402,94 @@ def get_rake_ledger(
             ).fetchall()
     entries = [{"handId": row[0], "hand": int(row[1]), "variant": row[2], "pot": int(row[3]), "rake": int(row[4]), "at": row[5].isoformat()} for row in rows]
     return {"ownerPhone": owner_phone, "roomCode": room_code, "handCount": len(entries), "total": sum(item["rake"] for item in entries), "entries": entries, "source": "postgres"}
+
+
+
+class WalletEntry(BaseModel):
+    player_phone: str = Field(min_length=8, max_length=20)
+    actor_phone: str = Field(min_length=8, max_length=20)
+    amount: int = Field(gt=0, le=10000000)
+    transaction_id: str = Field(min_length=8, max_length=120)
+    table_id: str = Field(default="", max_length=100)
+    note: str = Field(default="", max_length=240)
+
+
+def _wallet_apply(body: WalletEntry, entry_type: str, *, debit: bool) -> dict[str, Any]:
+    player = "".join(ch for ch in body.player_phone if ch.isdigit())
+    actor = "".join(ch for ch in body.actor_phone if ch.isdigit())
+    if len(player) < 8 or len(actor) < 8:
+        raise HTTPException(status_code=400, detail="Valid player and actor phone numbers are required")
+    if not _DATABASE_URL:
+        raise HTTPException(status_code=503, detail="PostgreSQL wallet ledger is not configured")
+    with _connect() as conn:
+        _ensure_schema(conn)
+        prior = conn.execute(
+            "SELECT player_phone, entry_type, amount, balance_after FROM poker_wallet_ledger WHERE transaction_id = %s",
+            (body.transaction_id,),
+        ).fetchone()
+        if prior:
+            if prior[0] != player or prior[1] != entry_type or int(prior[2]) != body.amount:
+                raise HTTPException(status_code=409, detail="Transaction ID was already used for a different wallet action")
+            return {"ok": True, "duplicate": True, "balance": int(prior[3]), "transactionId": body.transaction_id}
+        conn.execute("INSERT INTO poker_wallet_accounts (player_phone,balance) VALUES (%s,0) ON CONFLICT (player_phone) DO NOTHING", (player,))
+        row = conn.execute("SELECT balance FROM poker_wallet_accounts WHERE player_phone = %s FOR UPDATE", (player,)).fetchone()
+        current = int(row[0])
+        if debit and current < body.amount:
+            raise HTTPException(status_code=409, detail="Insufficient wallet balance")
+        updated = current - body.amount if debit else current + body.amount
+        conn.execute("UPDATE poker_wallet_accounts SET balance = %s, updated_at = NOW() WHERE player_phone = %s", (updated, player))
+        conn.execute(
+            "INSERT INTO poker_wallet_ledger (transaction_id,player_phone,actor_phone,entry_type,amount,balance_after,table_id,note) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+            (body.transaction_id, player, actor, entry_type, body.amount, updated, body.table_id, body.note),
+        )
+        return {"ok": True, "duplicate": False, "balance": updated, "transactionId": body.transaction_id}
+
+
+@app.get("/wallet/{player_phone}")
+def wallet_balance(player_phone: str, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    phone = "".join(ch for ch in player_phone if ch.isdigit())
+    if not _DATABASE_URL:
+        raise HTTPException(status_code=503, detail="PostgreSQL wallet ledger is not configured")
+    with _connect() as conn:
+        _ensure_schema(conn)
+        conn.execute("INSERT INTO poker_wallet_accounts (player_phone,balance) VALUES (%s,0) ON CONFLICT (player_phone) DO NOTHING", (phone,))
+        row = conn.execute("SELECT balance FROM poker_wallet_accounts WHERE player_phone = %s", (phone,)).fetchone()
+    return {"phone": phone, "balance": int(row[0]), "source": "postgres"}
+
+
+@app.post("/wallet/credit")
+def wallet_credit(body: WalletEntry, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    return _wallet_apply(body, "CREDIT", debit=False)
+
+
+@app.post("/wallet/table-buyin")
+def wallet_table_buyin(body: WalletEntry, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    return _wallet_apply(body, "TABLE_BUYIN", debit=True)
+
+
+@app.post("/wallet/table-refund")
+def wallet_table_refund(body: WalletEntry, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    return _wallet_apply(body, "TABLE_REFUND", debit=False)
+
+
+@app.get("/wallet/{player_phone}/ledger")
+def wallet_ledger(player_phone: str, limit: int = 100, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    phone = "".join(ch for ch in player_phone if ch.isdigit())
+    if not _DATABASE_URL:
+        raise HTTPException(status_code=503, detail="PostgreSQL wallet ledger is not configured")
+    with _connect() as conn:
+        _ensure_schema(conn)
+        rows = conn.execute(
+            "SELECT transaction_id, entry_type, amount, balance_after, table_id, note, created_at FROM poker_wallet_ledger WHERE player_phone = %s ORDER BY id DESC LIMIT %s",
+            (phone, max(1, min(limit, 200))),
+        ).fetchall()
+        bal = conn.execute("SELECT balance FROM poker_wallet_accounts WHERE player_phone = %s", (phone,)).fetchone()
+    return {"phone": phone, "balance": int(bal[0]) if bal else 0, "entries": [{"transactionId":x[0],"type":x[1],"amount":int(x[2]),"balanceAfter":int(x[3]),"tableId":x[4],"note":x[5],"at":x[6].isoformat()} for x in rows], "source":"postgres"}
 
 
 @app.get("/health")
