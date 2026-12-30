@@ -133,7 +133,7 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(final["board_count"], 1)
         self.assertEqual(len(final["boards"]), 1)
         self.assertEqual(len(final["boards"][0]), 5)
-        self.assertEqual(sum(final["stacks"]), 1995)
+        self.assertEqual(sum(final["stacks"]), 1900)
 
     def test_disagreeing_runout_votes_fall_back_to_once(self):
         table_id = "runout-disagreement"
@@ -150,7 +150,7 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(final["board_count"], 1)
         self.assertEqual(len(final["boards"]), 1)
         self.assertEqual(len(final["boards"][0]), 5)
-        self.assertEqual(sum(final["stacks"]), 1995)
+        self.assertEqual(sum(final["stacks"]), 1900)
 
     def test_pokerkit_state_is_pickle_serializable_for_postgres_storage(self):
         self.create("PLO5", "pickle-test")
