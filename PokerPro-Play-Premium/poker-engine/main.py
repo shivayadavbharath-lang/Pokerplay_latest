@@ -367,16 +367,16 @@ def get_rake_ledger(
         _ensure_schema(conn)
         if room_code:
             rows = conn.execute(
-                "SELECT hand_number, variant, gross_pot, rake, created_at FROM pokerkit_rake_ledger WHERE owner_phone = %s AND room_code = %s ORDER BY created_at, hand_number",
+                "SELECT table_id, hand_number, variant, gross_pot, rake, created_at FROM pokerkit_rake_ledger WHERE owner_phone = %s AND room_code = %s ORDER BY hand_number, created_at",
                 (owner_phone, room_code),
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT hand_number, variant, gross_pot, rake, created_at FROM pokerkit_rake_ledger WHERE owner_phone = %s ORDER BY created_at, hand_number",
+                "SELECT table_id, hand_number, variant, gross_pot, rake, created_at FROM pokerkit_rake_ledger WHERE owner_phone = %s ORDER BY created_at, hand_number",
                 (owner_phone,),
             ).fetchall()
-    entries = [{"hand": int(row[0]), "variant": row[1], "pot": int(row[2]), "rake": int(row[3]), "at": row[4].isoformat()} for row in rows]
-    return {"ownerPhone": owner_phone, "roomCode": room_code, "total": sum(item["rake"] for item in entries), "entries": entries, "source": "postgres"}
+    entries = [{"handId": row[0], "hand": int(row[1]), "variant": row[2], "pot": int(row[3]), "rake": int(row[4]), "at": row[5].isoformat()} for row in rows]
+    return {"ownerPhone": owner_phone, "roomCode": room_code, "handCount": len(entries), "total": sum(item["rake"] for item in entries), "entries": entries, "source": "postgres"}
 
 
 @app.get("/health")
