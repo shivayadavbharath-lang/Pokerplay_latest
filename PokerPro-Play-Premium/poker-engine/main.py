@@ -147,6 +147,7 @@ def _make_game(body: CreateGame) -> dict[str, Any]:
         "variant": body.variant,
         "player_ids": list(body.player_ids),
         "starting_stacks": list(body.stacks),
+        "runout_votes": {},
         "state": state,
     }
 
@@ -221,7 +222,11 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "board": boards[0] if boards else [],
         "runout_count": state.runout_count,
         "runout_count_selection_pending": not state.runout_count_selection_flag and bool(state.runout_count_selector_indices),
-        "runout_selector_ids": [game["player_ids"][i] for i in state.runout_count_selector_indices],
+        "runout_selector_ids": [
+            game["player_ids"][i]
+            for i in state.runout_count_selector_indices
+            if game.get("runout_votes", {}).get(game["player_ids"][i]) is None
+        ],
         "board_count": int(state.board_count),
         "pot": int(state.total_pot_amount) if state.status else 0,
         "gross_pot": int(gross_pot),
@@ -432,17 +437,27 @@ def _apply_runout_vote(game: dict[str, Any], body: RunoutVote) -> dict[str, Any]
     if body.player_id not in game["player_ids"]:
         raise HTTPException(status_code=403, detail="Player is not part of this hand.")
     player_index = game["player_ids"].index(body.player_id)
-    try:
-        # PokerKit 0.7.9's can_select_runout_count wrapper passes its
-        # player_index positionally into verify_runout_count_selection's
-        # runout_count parameter. Avoid that wrapper and let the authoritative
-        # selector operation validate the player index directly.
-        state.select_runout_count(body.runout_count, player_index=player_index)
-    except Exception as exc:
-        message = str(exc)
-        if "cannot choose the number of runouts" in message or "Nobody can choose" in message:
-            raise HTTPException(status_code=409, detail="This player cannot vote on runouts now.") from exc
-        raise HTTPException(status_code=422, detail=f"PokerKit rejected runout vote: {exc}") from exc
+    pending_indices = list(state.runout_count_selector_indices)
+    if player_index not in pending_indices:
+        raise HTTPException(status_code=409, detail="This player cannot vote on runouts now.")
+
+    votes = game.setdefault("runout_votes", {})
+    if body.player_id in votes:
+        raise HTTPException(status_code=409, detail="This player has already voted on runouts.")
+    votes[body.player_id] = body.runout_count
+
+    # PokerKit 0.7.9 has a positional-argument defect in both
+    # can_select_runout_count() and select_runout_count() when player_index is
+    # supplied. Queue all eligible votes, then apply them in PokerKit's own
+    # selector order using its no-index form.
+    if len(votes) == len(pending_indices):
+        try:
+            for selector_index in pending_indices:
+                selector_id = game["player_ids"][selector_index]
+                state.select_runout_count(votes[selector_id])
+            game["runout_votes"] = {}
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"PokerKit rejected runout votes: {exc}") from exc
     return _snapshot(game)
 
 
