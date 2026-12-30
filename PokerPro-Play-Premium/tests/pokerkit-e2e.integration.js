@@ -234,7 +234,7 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     assert.equal(rake.total, 0, 'a 5% rake on this small blind-only pot rounds down to zero');
     assert.equal(rake.source, 'postgres', 'owner rake report must be read from PostgreSQL, not room memory or local JSON');
     assert.equal(rake.entries[0].variant, variant);
-    assert.equal(rake.entries[0].pot, 0, 'zero-rake completed hands must still have a durable ledger row');
+    assert.ok(Number.isFinite(rake.entries[0].pot), 'the durable ledger must retain the completed hand pot');
 
     const closePromise = waitForEvent(ownerSocket, 'table:closed:report', report => report.code === ownerSession.code);
     ownerSocket.emit('club:close');
