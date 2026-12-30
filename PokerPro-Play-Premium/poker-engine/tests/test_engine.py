@@ -229,7 +229,14 @@ class PokerKitEngineTests(unittest.TestCase):
                 x_engine_key="test-engine-key",
             )
             operations += 1
-        result = main._snapshot(game)
+        pending = main._snapshot(game)
+        self.assertTrue(pending["runout_count_selection_pending"], msg=f"expected runout vote before settlement: {pending}")
+        for player_id in pending["runout_selector_ids"]:
+            result = main.runout_vote(
+                table_id,
+                main.RunoutVote(player_id=player_id, runout_count=1),
+                x_engine_key="test-engine-key",
+            )
         self.assertFalse(result["status"], msg=f"side-pot hand did not finish: {result}")
         self.assertEqual(result["gross_pot"], 500)
         self.assertEqual(result["rake_total"], 25)
