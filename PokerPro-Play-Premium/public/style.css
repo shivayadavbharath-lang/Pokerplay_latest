@@ -997,3 +997,39 @@ body.player-table-mode .pp-game-tools{display:none!important}
 .pp-runout-vote{position:relative;z-index:15;margin:8px auto;padding:12px;max-width:430px;border:1px solid #d5ad53;border-radius:14px;background:linear-gradient(145deg,#171d26,#080b10);color:#fff;text-align:center;box-shadow:0 8px 24px #0009}
 .pp-runout-vote.hidden{display:none}.pp-runout-vote strong{color:#f4d47d;font-size:13px}.pp-runout-vote p,.pp-runout-vote small{display:block;color:#c2c9d3;font-size:11px;margin:6px}.pp-runout-vote div{display:flex;justify-content:center;gap:8px}.pp-runout-vote button{border:1px solid #9e7b38;border-radius:9px;padding:9px 14px;background:linear-gradient(#d8b65d,#8b6325);color:#17120a;font-weight:900}
 .pp-runout-board{display:flex;flex-direction:column;align-items:center;gap:3px}.pp-runout-board>small{font-size:10px;color:#f4d47d;letter-spacing:.1em}.pp-runout-board .cards{display:flex;gap:4px}
+
+/* PokerPlay table correction: landscape casino oval, visible bet sizing and seat selection */
+body.player-table-mode #tableScreen{display:grid!important;grid-template-rows:56px minmax(0,1fr) auto!important;gap:6px!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;padding:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 35%,#19191d,#050609 75%)!important}
+body.player-table-mode .pp-gamebar{grid-row:1!important;min-height:56px!important;height:56px!important}
+body.player-table-mode .felt-wrap{grid-row:2!important;min-height:0!important;height:100%!important;width:100%!important;padding:6px 9px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
+body.player-table-mode .felt{width:100%!important;height:auto!important;min-height:0!important;max-height:100%!important;aspect-ratio:1.72/1!important;border-radius:50% / 44%!important;overflow:visible!important;position:relative!important}
+body.player-table-mode .felt-logo{top:72%!important}
+body.player-table-mode .pot-area{top:29%!important}
+body.player-table-mode .community{top:43%!important}
+body.player-table-mode .table-message{top:61%!important}
+body.player-table-mode .seats{position:absolute!important;inset:0!important;overflow:visible!important}
+body.player-table-mode .seat{width:clamp(65px,18vw,112px)!important;min-height:54px!important;padding:3px!important}
+body.player-table-mode .seat .chair-back{display:block!important}
+body.player-table-mode .seat-info{position:relative!important;z-index:6!important}
+body.player-table-mode .seat-join{display:block!important;margin:4px auto 0!important;padding:5px 12px!important;border:1px solid #f1d17b!important;border-radius:999px!important;background:linear-gradient(180deg,#f4d98b,#b78732)!important;color:#171208!important;font-size:10px!important;font-weight:1000!important;letter-spacing:1px!important;min-width:48px!important;min-height:24px!important;box-shadow:0 2px 6px #0009!important}
+body.player-table-mode .bottom-panel{grid-row:3!important;display:block!important;min-height:0!important;height:auto!important;max-height:34dvh!important;overflow:auto!important;margin:0!important;padding:6px 8px!important;border-radius:14px 14px 0 0!important}
+body.player-table-mode .my-hand{display:none!important}
+body.player-table-mode .controls{display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
+body.player-table-mode .action-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+body.player-table-mode .action-button{display:block!important;min-height:40px!important;padding:5px 3px!important;font-size:10px!important}
+body.player-table-mode .action-button:disabled{opacity:.48!important;filter:saturate(.55)!important}
+body.player-table-mode .bet-sizing{display:block!important;visibility:visible!important;margin:0!important;padding:7px!important}
+body.player-table-mode .pot-presets{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important}
+body.player-table-mode .pot-preset{display:block!important;min-height:34px!important;padding:5px 2px!important;font-size:12px!important}
+body.player-table-mode .bet-entry{display:flex!important;align-items:center!important;gap:8px!important;margin-top:6px!important}
+body.player-table-mode .bet-entry label{display:block!important;flex:1!important;max-width:none!important;margin:0!important;font-size:10px!important}
+body.player-table-mode #betAmount{display:block!important;width:100%!important;min-height:34px!important;margin-top:3px!important;padding:6px 8px!important}
+body.player-table-mode .bet-amount-hint{display:block!important;font-size:9px!important}
+body.player-table-mode #actionRow.hidden,body.player-table-mode #betSizing.hidden{display:block!important}
+body.player-table-mode .pp-chat-panel{display:flex!important;position:fixed!important;z-index:90!important;top:62px!important;right:8px!important;width:min(245px,68vw)!important;height:min(190px,25dvh)!important;padding:7px!important;gap:5px!important;opacity:.97!important}
+body.player-table-mode .pp-chat-messages{min-height:45px!important}
+body.player-table-mode .pp-chat-quick{max-height:38px!important;overflow:auto!important}
+body.player-table-mode .pp-chat-quick button{font-size:9px!important;padding:4px 6px!important}
+body.player-table-mode .pp-chat-compose input{padding:6px!important;font-size:11px!important}
+body.player-table-mode .pp-chat-compose button{font-size:9px!important;padding:0 8px!important}
+@media(orientation:portrait){body.player-table-mode #tableScreen{grid-template-rows:52px minmax(0,1fr) auto!important}body.player-table-mode .felt{aspect-ratio:1.58/1!important;max-height:100%!important;border-radius:50% / 44%!important}body.player-table-mode .seat{width:clamp(58px,17vw,82px)!important;min-height:46px!important}body.player-table-mode .seat .avatar-wrap{width:28px!important;height:28px!important;margin-top:-16px!important}body.player-table-mode .seat .player-name{font-size:8px!important}body.player-table-mode .seat .stack{font-size:9px!important}body.player-table-mode .bottom-panel{max-height:38dvh!important}}
