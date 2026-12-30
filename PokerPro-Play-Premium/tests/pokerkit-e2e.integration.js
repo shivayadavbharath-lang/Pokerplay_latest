@@ -129,6 +129,23 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
   const ownerPhone = MASTER_PHONE;
   const playerPhone = '+1555000000' + (index + 2);
   const playerToken = await authenticate(baseUrl, playerPhone, 'player');
+  // Mirror the real first-login flow: a player must save a permanent nickname
+  // before the server will accept a table join.
+  const nickname = 'E2EPlayer' + (index + 1);
+  const profileResponse = await fetch(baseUrl + '/api/auth/nickname', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + playerToken },
+    body: JSON.stringify({ nickname }),
+  });
+  const savedProfile = await profileResponse.json();
+  assert.equal(profileResponse.status, 200, 'test player profile should be saved before joining: ' + JSON.stringify(savedProfile));
+  const meResponse = await fetch(baseUrl + '/api/auth/me', {
+    headers: { Authorization: 'Bearer ' + playerToken },
+  });
+  const me = await meResponse.json();
+  assert.equal(meResponse.status, 200, 'test player profile should be readable before joining');
+  assert.equal(me.user.nickname, nickname, 'saved player nickname should be loaded into the authenticated session');
+
   const creditResponse = await fetch(baseUrl + '/api/wallet/credit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ownerToken },
@@ -154,7 +171,17 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
 
     const playerSessionPromise = waitForEvent(playerSocket, 'session:token', data => data.role === 'player');
     playerSocket.emit('club:join', { code: ownerSession.code, amount: 10000 });
-    const playerSession = await playerSessionPromise;
+    let playerSession;
+    try {
+      playerSession = await playerSessionPromise;
+    } catch (error) {
+      throw new Error(
+        error.message +
+        '; playerProfile=' + JSON.stringify(me.user) +
+        '; socketErrors=' + errors.join(' | ') +
+        '; nodeLogs=' + getNodeLogs()
+      );
+    }
 
     const firstStatePromise = waitForEvent(
       ownerSocket,
