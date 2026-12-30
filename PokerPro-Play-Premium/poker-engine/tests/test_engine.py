@@ -96,7 +96,9 @@ class PokerKitEngineTests(unittest.TestCase):
         self.assertEqual(final["board_count"], 2)
         self.assertEqual([len(board) for board in final["boards"]], [5, 5])
         self.assertEqual(final["pot"], 0)
-        self.assertEqual(sum(final["stacks"]), 1995)
+        self.assertEqual(final["gross_pot"], 2000)
+        self.assertEqual(final["rake_total"], 100)
+        self.assertEqual(sum(final["stacks"]), 1900)
 
     def _put_two_players_all_in(self, table_id):
         self.create("TEXAS", table_id)
