@@ -35,7 +35,7 @@
 <button type="button" data-menu-action="close-table" class="owner-menu-item danger">CLOSE TABLE</button>
 <button type="button" data-menu-action="leave" class="danger">LEAVE TABLE</button>
 </div><div class="pp-game-tools"><button id="invitePlayers" class="small-button">INVITE PLAYERS</button><button id="copyCode" class="small-button owner-only">COPY INVITE CODE</button><button id="unseatOwner" class="small-button hidden owner-only">UNSEAT & MONITOR</button><button id="closeTable" class="small-button hidden owner-only">CLOSE TABLE</button><button id="enterFullscreen" type="button" class="small-button">FULL SCREEN</button><button id="leave" class="small-button">LEAVE</button></div>
-      <aside id="chatPanel" class="pp-chat-panel" aria-label="Table chat">
+      <aside id="chatPanel" class="pp-chat-panel hidden" aria-label="Table chat">
         <div class="pp-chat-heading"><strong>TABLE CHAT</strong><button type="button" id="chatClose" aria-label="Close chat">×</button></div>
         <div id="chatMessages" class="pp-chat-messages" aria-live="polite"><p class="pp-chat-empty">Say hello to the table.</p></div>
         <div class="pp-chat-quick" id="chatQuick">
@@ -44,7 +44,7 @@
         <form id="chatForm" class="pp-chat-compose"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="Type a message…" aria-label="Type a chat message"><button type="submit">SEND</button></form>
       </aside>
       <div class="felt-wrap"><div class="felt">
-        <div class="felt-logo">♠ <b>POKERPLAY</b><small>NO LIMIT TEXAS HOLD’EM</small></div>
+        <div class="felt-logo">POKERPRO <b>PLAY</b><small>NO LIMIT TEXAS HOLD’EM</small></div>
         <div class="pot-area"><span>POT · <b id="variantLabel">TEXAS</b></span><strong id="pot">0</strong></div>
         <div id="community" class="community"></div><div id="runoutVotePanel" class="pp-runout-vote hidden"><strong>ALL-IN · RUN IT HOW MANY TIMES?</strong><p>All eligible all-in players must agree. If votes differ, PokerKit runs once.</p><div><button type="button" data-runout-count="1">RUN ONCE</button><button type="button" data-runout-count="2">RUN TWICE</button></div><small id="runoutVoteStatus"></small></div><div id="tableMessage" class="table-message">Waiting for dealer to start the hand</div>
         <div id="seats" class="seats"></div>
