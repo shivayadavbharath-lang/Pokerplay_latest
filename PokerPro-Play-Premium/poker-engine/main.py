@@ -148,7 +148,7 @@ def _ensure_schema(conn: psycopg.Connection) -> None:
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
     """)
-    conn.execute("""DO $
+    conn.execute("""DO $$
     BEGIN
         IF NOT EXISTS (
             SELECT 1 FROM pg_constraint
@@ -159,7 +159,7 @@ def _ensure_schema(conn: psycopg.Connection) -> None:
             ALTER TABLE poker_wallet_ledger ADD CONSTRAINT poker_wallet_ledger_entry_type_check
                 CHECK (entry_type IN ('CREDIT','TABLE_BUYIN','TABLE_REFUND','TRANSFER_OUT','TRANSFER_IN'));
         END IF;
-    END $""")
+    END $$""")
     conn.execute("CREATE INDEX IF NOT EXISTS poker_wallet_ledger_player_idx ON poker_wallet_ledger (player_phone, created_at DESC)")
 
 
