@@ -25,6 +25,7 @@ module.exports={
   health:()=>request('/health'),
   capabilities:()=>request('/capabilities'),
   createGame:payload=>request('/games',{method:'POST',body:JSON.stringify(payload)}),
+  rakeLedger:(ownerPhone,roomCode)=>request('/rake-ledger?owner_phone='+encodeURIComponent(ownerPhone)+'&room_code='+encodeURIComponent(roomCode)),
   action:(tableId,payload)=>request('/games/'+encodeURIComponent(tableId)+'/actions',{method:'POST',body:JSON.stringify(payload)}),
   runoutVote:(tableId,payload)=>request('/games/'+encodeURIComponent(tableId)+'/runout-votes',{method:'POST',body:JSON.stringify(payload)}),
   deleteGame:tableId=>request('/games/'+encodeURIComponent(tableId),{method:'DELETE'})
