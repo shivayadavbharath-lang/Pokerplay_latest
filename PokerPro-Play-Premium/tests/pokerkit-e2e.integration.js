@@ -127,7 +127,7 @@ function createNodeSandbox() {
 
 async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, restartNode, sandbox, getNodeLogs) {
   const ownerPhone = MASTER_PHONE;
-  const playerPhone = '+1555000000' + (index + 2);
+  const playerPhone = '98765432' + String(index + 2).padStart(2, '0');
   const playerToken = await authenticate(baseUrl, playerPhone, 'player');
   // Mirror the real first-login flow: a player must save a permanent nickname
   // before the server will accept a table join.
@@ -145,6 +145,14 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
   const me = await meResponse.json();
   assert.equal(meResponse.status, 200, 'test player profile should be readable before joining');
   assert.equal(me.user.nickname, nickname, 'saved player nickname should be loaded into the authenticated session');
+  // A player entering the same Indian number with +91 must recover the existing profile.
+  const countryCodeToken = await authenticate(baseUrl, '+91' + playerPhone, 'player');
+  const aliasMeResponse = await fetch(baseUrl + '/api/auth/me', {
+    headers: { Authorization: 'Bearer ' + countryCodeToken },
+  });
+  assert.equal(aliasMeResponse.status, 200, 'country-code login should restore the existing profile');
+  const aliasMe = await aliasMeResponse.json();
+  assert.equal(aliasMe.user.nickname, nickname, 'country-code login must not ask for a second nickname');
 
   const creditResponse = await fetch(baseUrl + '/api/wallet/credit', {
     method: 'POST',
