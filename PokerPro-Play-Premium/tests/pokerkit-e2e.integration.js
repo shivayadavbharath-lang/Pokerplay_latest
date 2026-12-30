@@ -129,6 +129,13 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
   const ownerPhone = MASTER_PHONE;
   const playerPhone = '+1555000000' + (index + 2);
   const playerToken = await authenticate(baseUrl, playerPhone, 'player');
+  const creditResponse = await fetch(baseUrl + '/api/wallet/credit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ownerToken },
+    body: JSON.stringify({ phone: playerPhone, amount: 10000 }),
+  });
+  assert.equal(creditResponse.status, 200, 'test player wallet should be funded before joining');
+
   let ownerSocket = await connectSocket(baseUrl, ownerToken);
   let playerSocket = await connectSocket(baseUrl, playerToken);
   const errors = [];
@@ -146,7 +153,7 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
     const ownerSession = await ownerSessionPromise;
 
     const playerSessionPromise = waitForEvent(playerSocket, 'session:token', data => data.role === 'player');
-    playerSocket.emit('club:join', { code: ownerSession.code, name: 'E2E Player ' + variant });
+    playerSocket.emit('club:join', { code: ownerSession.code, amount: 10000 });
     const playerSession = await playerSessionPromise;
 
     const firstStatePromise = waitForEvent(
