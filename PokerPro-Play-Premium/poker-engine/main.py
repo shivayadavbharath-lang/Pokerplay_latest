@@ -210,6 +210,8 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         {"pot_index": int(operation.pot_index), "awards": [int(x) for x in operation.amounts], "net_amount": sum(int(x) for x in operation.amounts)}
         for operation in push_operations
     ]
+    runout_selectors = list(getattr(state, "runout_count_selector_indices", []))
+    runout_selection_flag = getattr(state, "runout_count_selection_flag", True)
     return {
         "game_id": game["id"],
         "table_id": game["table_id"],
@@ -220,11 +222,11 @@ def _snapshot(game: dict[str, Any]) -> dict[str, Any]:
         "holes": [_cards(cards) for cards in state.hole_cards],
         "boards": boards,
         "board": boards[0] if boards else [],
-        "runout_count": state.runout_count,
-        "runout_count_selection_pending": not state.runout_count_selection_flag and bool(state.runout_count_selector_indices),
+        "runout_count": getattr(state, "runout_count", None),
+        "runout_count_selection_pending": not runout_selection_flag and bool(runout_selectors),
         "runout_selector_ids": [
             game["player_ids"][i]
-            for i in state.runout_count_selector_indices
+            for i in runout_selectors
             if game.get("runout_votes", {}).get(game["player_ids"][i]) is None
         ],
         "board_count": int(state.board_count),
