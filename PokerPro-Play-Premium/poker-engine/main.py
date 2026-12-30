@@ -458,6 +458,24 @@ def player_profile_save(body: PlayerProfile, x_engine_key: str | None = Header(d
     return {"ok": True, "phone": phone, "nickname": row[0], "avatar": row[1]}
 
 
+@app.get("/profiles")
+def player_profiles_list(x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    with _connect() as conn:
+        _ensure_schema(conn)
+        rows = conn.execute("""
+            SELECT p.player_phone, p.nickname, p.avatar_data,
+                   COALESCE(w.balance, 0)
+            FROM poker_player_profiles p
+            LEFT JOIN poker_wallet_accounts w ON w.player_phone = p.player_phone
+            ORDER BY LOWER(p.nickname), p.player_phone
+        """).fetchall()
+    return {"players": [
+        {"phone": row[0], "nickname": row[1], "avatar": row[2], "balance": int(row[3])}
+        for row in rows
+    ]}
+
+
 class WalletEntry(BaseModel):
     player_phone: str = Field(min_length=8, max_length=20)
     actor_phone: str = Field(min_length=8, max_length=20)
