@@ -148,6 +148,18 @@ def _ensure_schema(conn: psycopg.Connection) -> None:
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
     """)
+    conn.execute("""DO $
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conname = 'poker_wallet_ledger_entry_type_check'
+              AND pg_get_constraintdef(oid) LIKE '%TRANSFER_OUT%'
+        ) THEN
+            ALTER TABLE poker_wallet_ledger DROP CONSTRAINT IF EXISTS poker_wallet_ledger_entry_type_check;
+            ALTER TABLE poker_wallet_ledger ADD CONSTRAINT poker_wallet_ledger_entry_type_check
+                CHECK (entry_type IN ('CREDIT','TABLE_BUYIN','TABLE_REFUND','TRANSFER_OUT','TRANSFER_IN'));
+        END IF;
+    END $""")
     conn.execute("CREATE INDEX IF NOT EXISTS poker_wallet_ledger_player_idx ON poker_wallet_ledger (player_phone, created_at DESC)")
 
 
@@ -485,6 +497,68 @@ class WalletEntry(BaseModel):
     note: str = Field(default="", max_length=240)
 
 
+class WalletTransfer(BaseModel):
+    sender_phone: str = Field(min_length=8, max_length=20)
+    recipient_phone: str = Field(min_length=8, max_length=20)
+    amount: int = Field(gt=0, le=10000000)
+    transaction_id: str = Field(min_length=8, max_length=100)
+    table_id: str = Field(default="", max_length=100)
+    note: str = Field(default="", max_length=240)
+
+
+def _wallet_transfer(body: WalletTransfer) -> dict[str, Any]:
+    sender = "".join(ch for ch in body.sender_phone if ch.isdigit())
+    recipient = "".join(ch for ch in body.recipient_phone if ch.isdigit())
+    if len(sender) < 8 or len(recipient) < 8 or sender == recipient:
+        raise HTTPException(status_code=400, detail="Valid, different sender and recipient accounts are required")
+    if not _DATABASE_URL:
+        raise HTTPException(status_code=503, detail="PostgreSQL wallet ledger is not configured")
+    out_id, in_id = body.transaction_id + ":out", body.transaction_id + ":in"
+    with _connect() as conn:
+        _ensure_schema(conn)
+        prior = conn.execute(
+            "SELECT transaction_id, player_phone, entry_type, amount FROM poker_wallet_ledger WHERE transaction_id IN (%s,%s)",
+            (out_id, in_id),
+        ).fetchall()
+        if prior:
+            if len(prior) != 2 or {row[0] for row in prior} != {out_id, in_id}:
+                raise HTTPException(status_code=409, detail="Transfer transaction is incomplete and requires reconciliation")
+            expected = {(sender, "TRANSFER_OUT"), (recipient, "TRANSFER_IN")}
+            actual = {(row[1], row[2]) for row in prior}
+            if actual != expected or any(int(row[3]) != body.amount for row in prior):
+                raise HTTPException(status_code=409, detail="Transfer transaction ID was already used for a different transfer")
+            rows = conn.execute(
+                "SELECT player_phone,balance FROM poker_wallet_accounts WHERE player_phone IN (%s,%s)",
+                (sender, recipient),
+            ).fetchall()
+            balances = {row[0]: int(row[1]) for row in rows}
+            return {"ok": True, "duplicate": True, "senderBalance": balances.get(sender, 0),
+                    "recipientBalance": balances.get(recipient, 0), "transactionId": body.transaction_id}
+        for phone in sorted((sender, recipient)):
+            conn.execute(
+                "INSERT INTO poker_wallet_accounts (player_phone,balance) VALUES (%s,0) ON CONFLICT (player_phone) DO NOTHING",
+                (phone,),
+            )
+        rows = conn.execute(
+            "SELECT player_phone,balance FROM poker_wallet_accounts WHERE player_phone IN (%s,%s) ORDER BY player_phone FOR UPDATE",
+            (sender, recipient),
+        ).fetchall()
+        balances = {row[0]: int(row[1]) for row in rows}
+        if balances[sender] < body.amount:
+            raise HTTPException(status_code=409, detail="Insufficient allocated wallet chips")
+        sender_after = balances[sender] - body.amount
+        recipient_after = balances[recipient] + body.amount
+        conn.execute("UPDATE poker_wallet_accounts SET balance=%s,updated_at=NOW() WHERE player_phone=%s", (sender_after, sender))
+        conn.execute("UPDATE poker_wallet_accounts SET balance=%s,updated_at=NOW() WHERE player_phone=%s", (recipient_after, recipient))
+        conn.execute(
+            "INSERT INTO poker_wallet_ledger (transaction_id,player_phone,actor_phone,entry_type,amount,balance_after,table_id,note) VALUES (%s,%s,%s,'TRANSFER_OUT',%s,%s,%s,%s),(%s,%s,%s,'TRANSFER_IN',%s,%s,%s,%s)",
+            (out_id,sender,sender,body.amount,sender_after,body.table_id,"Transfer to "+recipient+": "+body.note,
+             in_id,recipient,sender,body.amount,recipient_after,body.table_id,"Transfer from "+sender+": "+body.note),
+        )
+    return {"ok": True, "duplicate": False, "senderBalance": sender_after,
+            "recipientBalance": recipient_after, "transactionId": body.transaction_id}
+
+
 def _wallet_apply(body: WalletEntry, entry_type: str, *, debit: bool) -> dict[str, Any]:
     player = "".join(ch for ch in body.player_phone if ch.isdigit())
     actor = "".join(ch for ch in body.actor_phone if ch.isdigit())
@@ -533,6 +607,12 @@ def wallet_balance(player_phone: str, x_engine_key: str | None = Header(default=
 def wallet_credit(body: WalletEntry, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
     _authorize(x_engine_key)
     return _wallet_apply(body, "CREDIT", debit=False)
+
+
+@app.post("/wallet/transfer")
+def wallet_transfer(body: WalletTransfer, x_engine_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _authorize(x_engine_key)
+    return _wallet_transfer(body)
 
 
 @app.post("/wallet/table-buyin")
