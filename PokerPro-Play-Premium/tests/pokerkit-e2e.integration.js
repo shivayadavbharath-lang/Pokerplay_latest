@@ -157,7 +157,7 @@ async function playVariant(baseUrl, ownerToken, variant, index, restartEngine, r
   const creditResponse = await fetch(baseUrl + '/api/wallet/credit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ownerToken },
-    body: JSON.stringify({ phone: playerPhone, amount: 10000 }),
+    body: JSON.stringify({ nickname, amount: 10000 }),
   });
   assert.equal(creditResponse.status, 200, 'test player wallet should be funded before joining');
 
