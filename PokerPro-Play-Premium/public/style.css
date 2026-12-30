@@ -1003,3 +1003,27 @@ body.player-table-mode .seat-chat-bubble{position:absolute;left:50%;bottom:calc(
 body.player-table-mode .seat-chat-bubble:after{content:"";position:absolute;left:14px;bottom:-7px;width:12px;height:12px;background:#e9c77d;border-right:1px solid #e5c777;border-bottom:1px solid #e5c777;transform:rotate(45deg)}
 @keyframes seatBubbleIn{from{opacity:0;transform:translate(-50%,5px)}to{opacity:1;transform:translate(-50%,0)}}
 body.player-table-mode .pp-chat-panel{z-index:100;max-height:min(330px,55dvh)}
+
+
+/* Restore essential owner/player controls in the mobile full-screen table. */
+body.player-table-mode #tableScreen{grid-template-rows:52px minmax(0,1fr) clamp(170px,24dvh,230px)!important}
+body.player-table-mode .bottom-panel{height:100%!important;min-height:0!important;overflow-y:auto!important;align-items:stretch!important;flex-direction:column!important;gap:6px!important;padding:7px!important}
+body.player-table-mode .controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;width:100%!important;min-width:0!important}
+body.player-table-mode .turn-label{width:100%!important;box-sizing:border-box!important}
+body.player-table-mode .action-row{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;width:100%!important;gap:4px!important}
+body.player-table-mode .action-button{min-width:0!important;min-height:42px!important;font-size:clamp(9px,2.6vw,13px)!important}
+body.player-table-mode .bet-sizing{display:block!important;position:relative!important;width:100%!important;box-sizing:border-box!important;padding:7px!important;margin:0!important;border:1px solid #6e6248!important;border-radius:10px!important;background:#101a16!important}
+body.player-table-mode .bet-sizing-heading{display:flex!important;justify-content:space-between!important;gap:6px!important;font-size:10px!important}
+body.player-table-mode .pot-presets{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important}
+body.player-table-mode .pot-preset{min-height:30px!important;padding:4px!important;font-size:10px!important}
+body.player-table-mode .bet-entry{display:flex!important;align-items:center!important;gap:8px!important;margin-top:5px!important}
+body.player-table-mode .bet-entry label{display:flex!important;align-items:center!important;gap:6px!important;flex:1!important;font-size:10px!important}
+body.player-table-mode #betAmount{width:100%!important;min-width:0!important;max-width:130px!important;padding:7px!important;font-size:14px!important}
+body.player-table-mode #betAmountHint{font-size:9px!important;margin-top:3px!important}
+body.player-table-mode #chipManager{display:block!important;position:fixed!important;left:8px!important;right:8px!important;bottom:calc(clamp(170px,24dvh,230px) + 8px)!important;z-index:90!important;max-height:22dvh!important;overflow:auto!important;background:#101a16f5!important;box-shadow:0 8px 25px #000c!important}
+body.player-table-mode #ownerQueue{display:block!important;position:fixed!important;left:8px!important;right:8px!important;top:60px!important;z-index:90!important;max-height:30dvh!important;overflow:auto!important;background:#101a16f5!important;box-shadow:0 8px 25px #000c!important}
+body.player-table-mode .dealer-tools{display:flex!important;position:fixed!important;left:8px!important;right:8px!important;top:calc(60px + 30dvh + 6px)!important;z-index:89!important;justify-content:space-between!important;pointer-events:auto!important}
+body.player-table-mode #tableDetailsModal{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:#000b!important}
+body.player-table-mode #tableDetailsModal.hidden{display:none!important}
+body.player-table-mode .details-modal-card{width:min(100%,480px)!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important}
+@media(max-width:700px){body.player-table-mode .action-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.player-table-mode .action-button{min-height:36px!important}body.player-table-mode .bet-entry{flex-wrap:wrap!important}body.player-table-mode #ownerQueue{max-height:25dvh!important}body.player-table-mode #chipManager{max-height:20dvh!important}}
