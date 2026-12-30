@@ -997,3 +997,9 @@ body.player-table-mode .pp-game-tools{display:none!important}
 .pp-runout-vote{position:relative;z-index:15;margin:8px auto;padding:12px;max-width:430px;border:1px solid #d5ad53;border-radius:14px;background:linear-gradient(145deg,#171d26,#080b10);color:#fff;text-align:center;box-shadow:0 8px 24px #0009}
 .pp-runout-vote.hidden{display:none}.pp-runout-vote strong{color:#f4d47d;font-size:13px}.pp-runout-vote p,.pp-runout-vote small{display:block;color:#c2c9d3;font-size:11px;margin:6px}.pp-runout-vote div{display:flex;justify-content:center;gap:8px}.pp-runout-vote button{border:1px solid #9e7b38;border-radius:9px;padding:9px 14px;background:linear-gradient(#d8b65d,#8b6325);color:#17120a;font-weight:900}
 .pp-runout-board{display:flex;flex-direction:column;align-items:center;gap:3px}.pp-runout-board>small{font-size:10px;color:#f4d47d;letter-spacing:.1em}.pp-runout-board .cards{display:flex;gap:4px}
+
+/* Temporary speech bubbles anchored to the sender's physical seat */
+body.player-table-mode .seat-chat-bubble{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);z-index:30;width:max-content;max-width:min(220px,62vw);padding:9px 12px;border:1px solid #e5c777;border-radius:14px 14px 14px 4px;background:linear-gradient(160deg,#fff4cf,#e9c77d);color:#21180a;font-size:12px;font-weight:800;line-height:1.25;text-align:center;overflow-wrap:anywhere;white-space:normal;box-shadow:0 5px 16px #000b;pointer-events:none;animation:seatBubbleIn .16s ease-out}
+body.player-table-mode .seat-chat-bubble:after{content:"";position:absolute;left:14px;bottom:-7px;width:12px;height:12px;background:#e9c77d;border-right:1px solid #e5c777;border-bottom:1px solid #e5c777;transform:rotate(45deg)}
+@keyframes seatBubbleIn{from{opacity:0;transform:translate(-50%,5px)}to{opacity:1;transform:translate(-50%,0)}}
+body.player-table-mode .pp-chat-panel{z-index:100;max-height:min(330px,55dvh)}
